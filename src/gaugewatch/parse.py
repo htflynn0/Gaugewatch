@@ -3,6 +3,9 @@
 Each parser returns the records it could build and a list of problems for the items it
 had to skip, so one malformed item never sinks a batch of thousands. A response whose
 overall shape is wrong raises :class:`ResponseShapeError` instead.
+
+A station with an implausible grid coordinate is still returned, without that
+coordinate, and the bad value is reported as a problem too.
 """
 
 from collections.abc import Mapping, Sequence
@@ -29,6 +32,8 @@ _STATUS_SUFFIXES = {
     "statusSuspended": StationStatus.SUSPENDED,
     "statusClosed": StationStatus.CLOSED,
 }
+# Plausible British National Grid ranges, in metres, inclusive.
+_GRID_LIMITS = {"easting": 700_000.0, "northing": 1_300_000.0}
 
 
 class ResponseShapeError(ValueError):
@@ -48,7 +53,9 @@ def parse_stations(
         payload: The decoded JSON response.
 
     Returns:
-        The stations that parsed, and a problem for each item that didn't.
+        The stations that parsed, and a problem for each item that didn't. A station
+        whose ``easting`` or ``northing`` is invalid is kept with that coordinate set
+        to None, and also gets a problem saying so.
 
     Raises:
         ResponseShapeError: If the response has no ``items`` list.
@@ -57,9 +64,12 @@ def parse_stations(
     problems: list[Problem] = []
     for item in _items(payload):
         try:
-            stations.append(_station(item))
+            station, notes = _station(item)
         except ItemError as err:
             problems.append(Problem(_item_id(item), str(err)))
+            continue
+        stations.append(station)
+        problems.extend(Problem(_item_id(item), note) for note in notes)
     return stations, problems
 
 
@@ -126,7 +136,7 @@ def _item_id(item: object) -> str:
     return f"<{type(item).__name__} item>"
 
 
-def _station(item: object) -> Station:
+def _station(item: object) -> tuple[Station, list[str]]:
     if not isinstance(item, Mapping):
         msg = "item is not an object"
         raise ItemError(msg)
@@ -144,7 +154,8 @@ def _station(item: object) -> Station:
     )
     scale = item.get("stageScale")
     downstage = item.get("downstageScale")
-    return Station(
+    notes: list[str] = []
+    station = Station(
         reference=reference,
         label=str(item.get("label", reference)),
         river=_optional_str(item, "riverName"),
@@ -154,7 +165,45 @@ def _station(item: object) -> Station:
         downstage_scale=(
             _stage_scale(downstage) if isinstance(downstage, Mapping) else None
         ),
+        easting=_grid(item, "easting", notes),
+        northing=_grid(item, "northing", notes),
     )
+    return station, notes
+
+
+def _grid(item: Mapping[str, Any], key: str, notes: list[str]) -> float | None:
+    """Read a grid coordinate; note an invalid one and return None for it.
+
+    The API sends a list of values for a few stations (as it does for ``status``),
+    a few hundred metres apart. Every value must be valid, and the first is used.
+    """
+    raw = item.get(key)
+    if raw is None:
+        return None
+    values = [_grid_value(v, _GRID_LIMITS[key]) for v in _as_list(raw)]
+    if not values or None in values:
+        notes.append(
+            f"{key!r} is not a plausible grid coordinate: {raw!r} "
+            "(station kept without it)"
+        )
+        return None
+    return values[0]
+
+
+def _as_list(raw: object) -> list[object]:
+    return list(raw) if isinstance(raw, list) else [raw]
+
+
+def _grid_value(raw: object, limit: float) -> float | None:
+    value = _number(raw)
+    if value is None and isinstance(raw, str):
+        try:
+            value = float(raw)
+        except ValueError:
+            return None
+    if value is None or not 0.0 <= value <= limit:
+        return None
+    return value
 
 
 def _measure(item: Mapping[str, Any]) -> Measure:

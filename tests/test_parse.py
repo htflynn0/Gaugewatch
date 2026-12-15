@@ -200,3 +200,87 @@ def test_a_downstage_scale_is_parsed() -> None:
     assert scale is not None
     assert (scale.min_on_record, scale.max_on_record) == (0.1, 2.0)
     assert stations[0].stage_scale is None
+
+
+# --- grid coordinates ---------------------------------------------------------------
+
+
+def test_recorded_stations_keep_their_grid_coordinates(
+    ea_json: Callable[[str], Any],
+) -> None:
+    stations, problems = parse_stations(ea_json("stations-full-sample.json"))
+    assert problems == []
+    first = stations[0]
+    assert (first.easting, first.northing) == (417990.0, 219610.0)
+    assert all(s.easting is not None and s.northing is not None for s in stations)
+
+
+def test_a_recorded_list_of_coordinates_uses_the_first(
+    ea_json: Callable[[str], Any],
+) -> None:
+    stations, problems = parse_stations(ea_json("stations-sample.json"))
+    assert problems == []
+    listed = next(s for s in stations if s.reference == "L2105")
+    assert (listed.easting, listed.northing) == (434430.0, 457067.0)
+
+
+def _located(**coordinates: object) -> dict[str, object]:
+    item: dict[str, object] = {"@id": "s1", "stationReference": "S1"}
+    item.update(coordinates)
+    return item
+
+
+@pytest.mark.parametrize(
+    ("coordinates", "expected"),
+    [
+        ({"easting": 417990, "northing": 219610}, (417990.0, 219610.0)),
+        ({"easting": 417990.5, "northing": 219610.25}, (417990.5, 219610.25)),
+        ({"easting": "417990", "northing": " 219610.5 "}, (417990.0, 219610.5)),
+        ({"easting": 0, "northing": 1_300_000}, (0.0, 1_300_000.0)),
+        ({}, (None, None)),
+        ({"easting": None, "northing": 219610}, (None, 219610.0)),
+        ({"easting": [434430, 434789], "northing": [457067]}, (434430.0, 457067.0)),
+    ],
+)
+def test_valid_or_missing_coordinates_are_not_problems(
+    coordinates: dict[str, object], expected: tuple[float | None, float | None]
+) -> None:
+    stations, problems = parse_stations({"items": [_located(**coordinates)]})
+    assert problems == []
+    assert (stations[0].easting, stations[0].northing) == expected
+
+
+@pytest.mark.parametrize(
+    ("coordinates", "bad_key"),
+    [
+        ({"easting": "north-ish", "northing": 219610}, "easting"),
+        ({"easting": 417990, "northing": -1}, "northing"),
+        ({"easting": 700_001, "northing": 219610}, "easting"),
+        ({"easting": 417990, "northing": 1_300_001}, "northing"),
+        ({"easting": True, "northing": 219610}, "easting"),
+        ({"easting": {"value": 417990}, "northing": 219610}, "easting"),
+        ({"easting": "nan", "northing": 219610}, "easting"),
+        ({"easting": [], "northing": 219610}, "easting"),
+        ({"easting": [434430, "x"], "northing": 219610}, "easting"),
+    ],
+)
+def test_an_invalid_coordinate_is_reported_and_the_station_kept(
+    coordinates: dict[str, object], bad_key: str
+) -> None:
+    stations, problems = parse_stations({"items": [_located(**coordinates)]})
+    assert len(stations) == 1
+    assert getattr(stations[0], bad_key) is None
+    good_key = "northing" if bad_key == "easting" else "easting"
+    assert getattr(stations[0], good_key) is not None
+    assert len(problems) == 1
+    assert problems[0].item_id == "s1"
+    assert f"'{bad_key}' is not a plausible grid coordinate" in problems[0].reason
+    assert "station kept" in problems[0].reason
+
+
+def test_both_invalid_coordinates_give_two_problems() -> None:
+    stations, problems = parse_stations(
+        {"items": [_located(easting="x", northing="y")]}
+    )
+    assert (stations[0].easting, stations[0].northing) == (None, None)
+    assert [p.reason.split()[0] for p in problems] == ["'easting'", "'northing'"]
