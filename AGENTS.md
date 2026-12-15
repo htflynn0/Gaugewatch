@@ -76,11 +76,10 @@ under these rules.
 
 ## This repo
 
-`htflynn0/python-project-template`: the starting point for new Python repos. It sets up the toolchain and checks from
-the [Python](https://github.com/htflynn0/engineering-handbook/blob/main/docs/standards/python.md) and
-[Testing](https://github.com/htflynn0/engineering-handbook/blob/main/docs/standards/testing.md) standards, so a new repo
-starts compliant. When you change something here, ask whether it belongs in the handbook first - the template follows
-the handbook, not the other way round.
+`htflynn0/Gaugewatch`: a Python pipeline and CLI that audits the health of England's river-level gauges, using the
+Environment Agency's open flood-monitoring API, and publishes a static report. Created from
+`htflynn0/python-project-template`. The plan and its reviews are in htflynn0's `project-ideas` notes (2026-12-15);
+the decisions that stick become ADRs in `docs/adr/`.
 
 ### Checks
 
@@ -92,17 +91,19 @@ scripts/check.sh
 
 It checks formatting and lint (Ruff), types (mypy, strict), runs the tests with coverage (pytest), audits the workflows
 (zizmor), lints Markdown and, if `lychee` is installed, checks links. The PR title check and the tests on Python 3.15
-run only in CI.
-To run it before every push automatically, turn on the repo's hook once per clone: `git config core.hooksPath .githooks`.
+run only in CI. To run it before every push, turn on the repo's hook once per clone: `git config core.hooksPath .githooks`.
 Markdown style: underscores for emphasis (`_text_`), `-` for lists, a language on every code block.
 
 ### Conventions
 
+- **Pull request checks never touch the network.** Tests use recorded fixtures in `tests/data/`; anything that calls the
+  Environment Agency API is marked `@pytest.mark.integration` and runs on a schedule.
+- **Be a polite API client:** follow the API reference's guidance (one `readings?latest` call rather than crawling every
+  station; daily archives for history), set timeouts, and never poll more often than every 15 minutes.
+- **Data licence:** Environment Agency data is used under the Open Government Licence v3.0. Keep the attribution in the
+  README and in every published report.
 - Files copied from the handbook (the shared core above, `.claude/`, `tests/test_git_guard.py`, the pull request
-  template) stay identical to the handbook's. Change them there first, then copy them here, keeping the hook
-  executable. The hook is linted as Python 3.9 (`per-file-target-version` in `pyproject.toml`), because it runs on
-  whatever Python the machine has.
-- The example package `src/python_project_template/` is a placeholder: a new repo renames it and replaces its code.
+  template) stay identical to the handbook's.
 
 ### Exceptions
 
