@@ -76,7 +76,7 @@ under these rules.
 
 ## This repo
 
-`htflynn0/Gaugewatch`: a Python pipeline and CLI that audits the health of England's river-level gauges, using the
+`htflynn0/gaugewatch`: a Python pipeline and CLI that audits the health of England's river-level gauges, using the
 Environment Agency's open flood-monitoring API, and publishes a static report. Created from
 `htflynn0/python-project-template`. The plan and its reviews are in htflynn0's `project-ideas` notes (2026-12-15);
 the decisions that stick become ADRs in `docs/adr/`.
