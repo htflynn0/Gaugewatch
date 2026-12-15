@@ -422,6 +422,11 @@ th.gw-num, td.gw-num {
   stroke-width: 0.75;
   vector-effect: non-scaling-stroke;
 }
+/* Unflagged gauges: one path per health, each dot a round-capped zero-length stroke. */
+.gw-map-dots {
+  fill: none;
+  stroke: var(--gw-status, var(--gw-unknown));
+}
 
 /* Style guide swatches and samples */
 .sg-swatches { list-style: none; padding: 0; columns: 2 12rem; max-width: none; }

@@ -278,3 +278,10 @@ def test_the_style_guide_shows_the_design_system() -> None:
     assert "FAILS" not in html
     assert "gw-callout" in html
     assert '<td class="gw-num">' in html
+
+
+def test_unflagged_map_dots_are_coloured_by_stroke() -> None:
+    css = stylesheet.build(EMPTY)["style.css"]
+    rule = css.split(".gw-map-dots {", 1)[1].split("}", 1)[0]
+    assert "fill: none;" in rule
+    assert "stroke: var(--gw-status" in rule
