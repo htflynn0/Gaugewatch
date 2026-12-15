@@ -22,6 +22,7 @@ class Measure:
     parameter: str
     period_seconds: int | None
     unit: str | None
+    qualifier: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class Station:
     status: StationStatus
     measures: tuple[Measure, ...]
     stage_scale: StageScale | None
+    downstage_scale: StageScale | None = None
 
 
 @dataclass(frozen=True)
