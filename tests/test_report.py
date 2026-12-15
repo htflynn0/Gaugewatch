@@ -9,7 +9,7 @@ from gaugewatch import report
 from gaugewatch.cli import main
 from gaugewatch.models import Reading, Station, StationStatus
 from gaugewatch.report import MEASURE_PREFIX, render_report
-from gaugewatch.rules import judge_freshness
+from gaugewatch.rules import RangeJudgement, RangeStatus, judge_freshness
 from gaugewatch.snapshots import write_snapshot
 from gaugewatch.stations import write_stations
 
@@ -136,3 +136,91 @@ def test_the_command_uses_the_stored_station_list(
     out = capsys.readouterr().out
     assert "1 measures judged" in out
     assert "| Weir Gauge (Wharfe) | `stale` |" in out
+
+
+def _range(
+    name: str, value: float, low: float, high: float, status: RangeStatus
+) -> RangeJudgement:
+    return RangeJudgement(MEASURE_PREFIX + name, value, low, high, status)
+
+
+RANGE_STATIONS = {
+    MEASURE_PREFIX + name: _station(name.title(), "Test", status)
+    for name, status in [
+        ("low", StationStatus.ACTIVE),
+        ("inside", StationStatus.UNKNOWN),
+        ("broken", StationStatus.ACTIVE),
+        ("closed", StationStatus.CLOSED),
+    ]
+}
+
+
+def test_range_sections_list_breaches_and_bad_records() -> None:
+    ranges = [
+        _range("broken", 0.3, 102.7, 0.5, RangeStatus.BAD_RECORD),
+        _range("low", -27.654, 0.382, 1.735, RangeStatus.OUT_OF_RANGE),
+        _range("inside", 0.5, 0, 1, RangeStatus.WITHIN),
+        _range("closed", -50, 0, 1, RangeStatus.OUT_OF_RANGE),
+    ]
+    text = render_report([], NOW, RANGE_STATIONS, ranges)
+    assert "1 of 2 gauges with a usable record" in text
+    assert "| Low (Test) | `low` | -27.654 | 0.382 to 1.735 | 2,072% |" in text
+    assert "| Broken (Test) | `broken` | 102.7 | 0.5 |" in text
+    assert "`closed`" not in text
+
+
+def test_range_sections_say_none_when_clean() -> None:
+    text = render_report(
+        [], NOW, RANGE_STATIONS, [_range("inside", 0.5, 0, 1, RangeStatus.WITHIN)]
+    )
+    section = text.split("## Readings far outside")[1]
+    assert section.count("None.") == 2
+
+
+def test_long_range_lists_are_cut_short(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(report, "LIST_LIMIT", 1)
+    stations = {
+        MEASURE_PREFIX + f"g{i}": _station(f"G{i}", None, StationStatus.ACTIVE)
+        for i in range(4)
+    }
+    ranges = [
+        _range("g0", 9, 0, 1, RangeStatus.OUT_OF_RANGE),
+        _range("g1", 8, 0, 1, RangeStatus.OUT_OF_RANGE),
+        _range("g2", 0, 2, 1, RangeStatus.BAD_RECORD),
+        _range("g3", 0, 3, 1, RangeStatus.BAD_RECORD),
+    ]
+    text = render_report([], NOW, stations, ranges)
+    assert text.count("...and 1 more.") == 2
+
+
+def test_without_stations_there_are_no_range_sections() -> None:
+    ranges = [_range("low", -27, 0, 1, RangeStatus.OUT_OF_RANGE)]
+    assert "far outside" not in render_report([], NOW, None, ranges)
+
+
+def test_the_command_reports_out_of_range_gauges(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_snapshot(tmp_path, NOW, [Reading(MEASURE_PREFIX + "deep", NOW, -27.0)])
+    payload = {
+        "items": [
+            {
+                "stationReference": "S1",
+                "label": "Deep Gauge",
+                "measures": [
+                    {
+                        "@id": MEASURE_PREFIX + "deep",
+                        "parameter": "level",
+                        "qualifier": "Stage",
+                    }
+                ],
+                "stageScale": {
+                    "minOnRecord": {"value": 0.4},
+                    "maxOnRecord": {"value": 1.7},
+                },
+            }
+        ]
+    }
+    write_stations(tmp_path, NOW, payload)
+    assert main(["report", "--snapshots", str(tmp_path)], clock=lambda: NOW) == 0
+    assert "| Deep Gauge | `deep` | -27 | 0.4 to 1.7 |" in capsys.readouterr().out

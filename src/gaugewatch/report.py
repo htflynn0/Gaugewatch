@@ -7,9 +7,12 @@ from datetime import datetime, timedelta
 from gaugewatch.models import Station, StationStatus
 from gaugewatch.rules import (
     LATE_AFTER,
+    OUT_OF_RANGE_MARGIN,
     STALE_AFTER,
     Freshness,
     FreshnessJudgement,
+    RangeJudgement,
+    RangeStatus,
 )
 
 MEASURE_PREFIX = "http://environment.data.gov.uk/flood-monitoring/id/measures/"
@@ -30,6 +33,7 @@ def render_report(
     judgements: list[FreshnessJudgement],
     taken_at: datetime,
     stations: Mapping[str, Station] | None = None,
+    ranges: list[RangeJudgement] | None = None,
 ) -> str:
     """Render a Markdown report of measure freshness.
 
@@ -39,6 +43,8 @@ def render_report(
         stations: Level stations by measure ID. When given, only their measures are
             judged, suspended and closed stations are left out, and stale gauges
             are named by station. When None, every measure is judged by its ID.
+        ranges: Range judgements for the same snapshot. When given (with
+            ``stations``), the report adds the out-of-range and bad-record sections.
 
     Returns:
         The report as Markdown, ending with a newline.
@@ -79,6 +85,8 @@ def render_report(
         ]
         if len(stale) > LIST_LIMIT:
             lines += ["", f"...and {len(stale) - LIST_LIMIT:,} more."]
+    if ranges is not None and stations is not None:
+        lines += _range_sections(ranges, stations)
     lines += ["", "---", "", ATTRIBUTION]
     return "\n".join(lines) + "\n"
 
@@ -97,6 +105,65 @@ def _select(
         f"Level gauges only. {len(level) - len(judged):,} more at suspended or "
         "closed stations are not judged."
     )
+
+
+def _range_sections(
+    ranges: list[RangeJudgement], stations: Mapping[str, Station]
+) -> list[str]:
+    working = [
+        j
+        for j in ranges
+        if j.measure_id in stations and stations[j.measure_id].status not in NOT_JUDGED
+    ]
+    judged = [j for j in working if j.status is not RangeStatus.BAD_RECORD]
+    out = [j for j in judged if j.status is RangeStatus.OUT_OF_RANGE]
+    bad = [j for j in working if j.status is RangeStatus.BAD_RECORD]
+    lines = [
+        "",
+        "## Readings far outside their range on record",
+        "",
+        (
+            f"Beyond the EA's range on record by more than {OUT_OF_RANGE_MARGIN:.0%} "
+            f"of that range: {len(out):,} of {len(judged):,} gauges with a usable "
+            "record."
+        ),
+        "",
+    ]
+    if not out:
+        lines.append("None.")
+    else:
+        lines += [
+            "| Gauge | Measure | Reading | Range on record | Beyond by |",
+            "| --- | --- | ---: | --- | ---: |",
+        ]
+        lines += [
+            f"| {_gauge(stations, j.measure_id)} | `{_short(j.measure_id)}` "
+            f"| {j.value:g} | {j.record_low:g} to {j.record_high:g} | {j.beyond:,.0%} |"
+            for j in out[:LIST_LIMIT]
+        ]
+        if len(out) > LIST_LIMIT:
+            lines += ["", f"...and {len(out) - LIST_LIMIT:,} more."]
+    lines += ["", "## EA records that look wrong", ""]
+    if not bad:
+        lines.append("None.")
+    else:
+        lines += [
+            (
+                "The minimum on record isn't below the maximum, so these gauges "
+                "can't be judged for range."
+            ),
+            "",
+            "| Gauge | Measure | Minimum on record | Maximum on record |",
+            "| --- | --- | ---: | ---: |",
+        ]
+        lines += [
+            f"| {_gauge(stations, j.measure_id)} | `{_short(j.measure_id)}` "
+            f"| {j.record_low:g} | {j.record_high:g} |"
+            for j in bad[:LIST_LIMIT]
+        ]
+        if len(bad) > LIST_LIMIT:
+            lines += ["", f"...and {len(bad) - LIST_LIMIT:,} more."]
+    return lines
 
 
 def _row(label: str, rule: str, count: int, total: int) -> str:

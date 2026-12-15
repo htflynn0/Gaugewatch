@@ -172,3 +172,31 @@ def test_a_malformed_station_is_reported(bad: object, reason: str) -> None:
     stations, problems = parse_stations({"items": [bad]})
     assert stations == []
     assert reason in problems[0].reason
+
+
+def test_measures_keep_their_qualifier(ea_json: Callable[[str], Any]) -> None:
+    stations, _ = parse_stations(ea_json("stations-full-sample.json"))
+    qualifiers = {m.qualifier for s in stations for m in s.measures}
+    assert "Downstream Stage" in qualifiers
+
+
+def test_a_downstage_scale_is_parsed() -> None:
+    stations, problems = parse_stations(
+        {
+            "items": [
+                {
+                    "stationReference": "S1",
+                    "measures": [],
+                    "downstageScale": {
+                        "minOnRecord": {"value": 0.1},
+                        "maxOnRecord": {"value": 2.0},
+                    },
+                }
+            ]
+        }
+    )
+    assert problems == []
+    scale = stations[0].downstage_scale
+    assert scale is not None
+    assert (scale.min_on_record, scale.max_on_record) == (0.1, 2.0)
+    assert stations[0].stage_scale is None

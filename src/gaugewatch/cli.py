@@ -11,7 +11,7 @@ from gaugewatch.client import EAClient, TruncatedResponseError
 from gaugewatch.collect import ReadingSource, collect
 from gaugewatch.parse import ResponseShapeError
 from gaugewatch.report import render_report
-from gaugewatch.rules import judge_freshness
+from gaugewatch.rules import judge_freshness, judge_range
 from gaugewatch.snapshots import load_window
 from gaugewatch.stations import load_stations
 from gaugewatch.transport import FetchError, UrllibTransport
@@ -137,13 +137,17 @@ def _report(directory: Path, output: Path | None, now: datetime) -> int:
         return 1
     latest = snapshots[-1]
     stored = load_stations(directory)
-    by_measure = (
-        {m.measure_id: station for station in stored[0] for m in station.measures}
+    pairs = (
+        {m.measure_id: (station, m) for station in stored[0] for m in station.measures}
         if stored
         else None
     )
+    by_measure = {k: v[0] for k, v in pairs.items()} if pairs is not None else None
     text = render_report(
-        judge_freshness(latest.readings, latest.taken_at), latest.taken_at, by_measure
+        judge_freshness(latest.readings, latest.taken_at),
+        latest.taken_at,
+        by_measure,
+        judge_range(latest.readings, pairs) if pairs is not None else None,
     )
     if output is None:
         print(text, end="")

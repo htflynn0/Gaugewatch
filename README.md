@@ -6,7 +6,9 @@ flag, and publishes a static health report. How well it detects real faults is m
 stations, not just claimed.
 
 **Status: early.** Gaugewatch collects data every hour and flags **stale** gauges (no reading for 48 hours, or
-"late" after 6). Flat-line and out-of-range checks, and measuring accuracy against labelled stations, are next.
+"late" after 6) and readings **far outside their range on record** (beyond it by more than half the range). It also
+lists stations whose EA record is itself inconsistent. Flat-line checks, and measuring accuracy against labelled
+stations, are next.
 
 ## How it runs
 

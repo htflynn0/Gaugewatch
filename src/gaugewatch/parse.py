@@ -143,6 +143,7 @@ def _station(item: object) -> Station:
         if isinstance(m, Mapping) and m.get("parameter") == "level"
     )
     scale = item.get("stageScale")
+    downstage = item.get("downstageScale")
     return Station(
         reference=reference,
         label=str(item.get("label", reference)),
@@ -150,6 +151,9 @@ def _station(item: object) -> Station:
         status=parse_status(item.get("status")),
         measures=measures,
         stage_scale=_stage_scale(scale) if isinstance(scale, Mapping) else None,
+        downstage_scale=(
+            _stage_scale(downstage) if isinstance(downstage, Mapping) else None
+        ),
     )
 
 
@@ -162,6 +166,7 @@ def _measure(item: Mapping[str, Any]) -> Measure:
         if isinstance(period, int) and not isinstance(period, bool)
         else None,
         unit=_optional_str(item, "unitName"),
+        qualifier=_optional_str(item, "qualifier"),
     )
 
 
