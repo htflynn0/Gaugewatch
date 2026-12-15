@@ -35,7 +35,7 @@ def run(args: argparse.Namespace, context: Context) -> int:
     """Build the site. With no data yet it still builds, and the pages say so."""
     site = load_input(args.snapshots, context.clock())
     if site.problems:
-        print_problems(site.problems, prefix="gaugewatch: skipped ")
+        print_problems(site.problems, prefix="gaugewatch: note: ")
     count = write_site(render(site), args.output)
     print(f"Wrote {count} file(s) to {args.output}.")
     return 0

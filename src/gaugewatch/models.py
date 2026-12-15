@@ -37,7 +37,11 @@ class StageScale:
 
 @dataclass(frozen=True)
 class Station:
-    """A monitoring station and its level measures."""
+    """A monitoring station and its level measures.
+
+    ``easting`` and ``northing`` are British National Grid coordinates in metres, or
+    None when the API didn't give a plausible value.
+    """
 
     reference: str
     label: str
@@ -46,6 +50,8 @@ class Station:
     measures: tuple[Measure, ...]
     stage_scale: StageScale | None
     downstage_scale: StageScale | None = None
+    easting: float | None = None
+    northing: float | None = None
 
 
 @dataclass(frozen=True)
