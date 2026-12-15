@@ -9,9 +9,11 @@ from typing import Any
 
 import pytest
 
+from gaugewatch.parse import parse_stations
 from gaugewatch.stations import (
     FILE_NAME,
     load_stations,
+    measure_index,
     needs_refresh,
     write_stations,
 )
@@ -57,3 +59,13 @@ def test_an_unusable_file_counts_as_missing(tmp_path: Path, body: bytes) -> None
 def test_a_payload_without_items_counts_as_missing(tmp_path: Path) -> None:
     write_stations(tmp_path, NOW, {"no": "items"})
     assert load_stations(tmp_path) is None
+
+
+def test_measure_index_maps_measures_to_their_station(
+    ea_json: Callable[[str], Any],
+) -> None:
+    stations, _ = parse_stations(ea_json("stations-full-sample.json"))
+    index = measure_index(stations)
+    station, measure = next(iter(index.values()))
+    assert measure in station.measures
+    assert len(index) == sum(len(s.measures) for s in stations)
