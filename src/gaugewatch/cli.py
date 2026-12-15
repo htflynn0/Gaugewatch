@@ -1,7 +1,19 @@
 """The ``gaugewatch`` command line."""
 
 import argparse
+import sys
+from collections.abc import Callable
+from datetime import UTC, datetime
 from importlib.metadata import version
+from pathlib import Path
+
+from gaugewatch.client import EAClient, TruncatedResponseError
+from gaugewatch.collect import ReadingSource, collect
+from gaugewatch.transport import FetchError, UrllibTransport
+
+DEFAULT_SNAPSHOTS = Path("data/snapshots")
+# How many skipped items to list before summarising the rest.
+SHOW_PROBLEMS = 5
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -13,19 +25,65 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {version('gaugewatch')}"
     )
+    commands = parser.add_subparsers(dest="command", metavar="COMMAND")
+    collect_parser = commands.add_parser(
+        "collect",
+        help="fetch the latest readings and save an hourly snapshot",
+        description=(
+            "Fetch every gauge's latest reading from the Environment Agency API (one "
+            "request), save it as a snapshot and delete snapshots older than 14 days."
+        ),
+    )
+    collect_parser.add_argument(
+        "--snapshots",
+        type=Path,
+        default=DEFAULT_SNAPSHOTS,
+        help=f"snapshot folder (default: {DEFAULT_SNAPSHOTS})",
+    )
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def _default_source() -> ReadingSource:
+    return EAClient(UrllibTransport())
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    source_factory: Callable[[], ReadingSource] = _default_source,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> int:
     """Run the command line and return the process exit code.
 
     Args:
         argv: Arguments without the program name; defaults to ``sys.argv[1:]``.
+        source_factory: Makes the reading source; replaced in tests.
+        clock: Returns the current time; replaced in tests.
 
     Returns:
-        The exit code: 0 on success.
+        The exit code: 0 on success, 1 if the data couldn't be fetched.
     """
     parser = build_parser()
-    parser.parse_args(argv)
-    parser.print_help()
+    args = parser.parse_args(argv)
+    if args.command != "collect":
+        parser.print_help()
+        return 0
+    try:
+        result = collect(source_factory(), args.snapshots, clock())
+    except (FetchError, TruncatedResponseError) as err:
+        print(f"gaugewatch: collect failed: {err}", file=sys.stderr)
+        return 1
+    print(
+        f"Saved {result.readings} readings to {result.path}; "
+        f"pruned {result.pruned} old file(s)."
+    )
+    if result.problems:
+        print(f"Skipped {len(result.problems)} item(s):", file=sys.stderr)
+        for problem in result.problems[:SHOW_PROBLEMS]:
+            print(f"  {problem.item_id}: {problem.reason}", file=sys.stderr)
+        if len(result.problems) > SHOW_PROBLEMS:
+            print(
+                f"  ... and {len(result.problems) - SHOW_PROBLEMS} more",
+                file=sys.stderr,
+            )
     return 0

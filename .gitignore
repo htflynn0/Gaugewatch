@@ -5,3 +5,6 @@ __pycache__/
 
 # Claude Code personal settings (project settings in .claude/settings.json are committed)
 .claude/settings.local.json
+
+# Local Gaugewatch data (snapshots live in the Actions cache, not in git)
+/data/
