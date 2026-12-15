@@ -5,7 +5,27 @@ flood-monitoring API, flags gauges that look broken - stale, flat-lined or out o
 flag, and publishes a static health report. How well it detects real faults is measured against hand-labelled
 stations, not just claimed.
 
-**Status: early.** The project is set up; the data pipeline is being built in small pull requests.
+**Status: early.** Gaugewatch collects data every hour and flags **stale** gauges (no reading for 48 hours, or
+"late" after 6). Flat-line and out-of-range checks, and measuring accuracy against labelled stations, are next.
+
+## How it runs
+
+```mermaid
+flowchart LR
+    API["EA flood-monitoring API"] -- "readings?latest, hourly" --> C["collect"]
+    API -- "station list, daily" --> C
+    C --> W[("14-day window<br>Actions cache")]
+    W --> R["report, daily"]
+    R --> D["data branch"]
+```
+
+- **Every hour** the [Collect workflow](.github/workflows/collect.yml) makes one `readings?latest` request (and,
+  once a day, one station-list request) and adds a small snapshot to a 14-day window kept in the Actions cache.
+  [ADR-0001](docs/adr/0001-collect-hourly-and-keep-a-rolling-window.md) explains why.
+- **Every day at 06:53 UTC** it writes the report and commits it to the
+  [`data` branch](https://github.com/htflynn0/Gaugewatch/tree/data): `README.md` is the latest report, and
+  `reports/` keeps one per day. Only that job can write to the repo, and never to `main`.
+- If the cache is lost, the window starts again from empty.
 
 ## Run it locally
 
@@ -14,6 +34,8 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/); it insta
 ```bash
 uv sync                    # create .venv from uv.lock
 uv run gaugewatch --help   # the command line
+uv run gaugewatch collect  # fetch the latest readings into data/snapshots (two requests at most)
+uv run gaugewatch report   # judge the newest snapshot and print the report (no requests)
 scripts/check.sh           # every check, the same as CI
 ```
 

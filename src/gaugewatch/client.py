@@ -17,10 +17,14 @@ BASE_URL = "https://environment.data.gov.uk/flood-monitoring"
 # Comfortably above the counts seen in the API check (about 5,400 latest readings and
 # 4,300 level stations), so nothing is silently cut off.
 ITEM_LIMIT = 20_000
+# The API can return a few items fewer than ``_limit`` even when it cut results off
+# (5 asked for, 4 returned), so an exact match can't detect truncation. Fail loudly
+# well before the limit instead, so it gets raised long before data could be lost.
+SAFE_ITEMS = ITEM_LIMIT // 2
 
 
 class TruncatedResponseError(Exception):
-    """The API returned exactly the item limit, so results may have been cut off."""
+    """A response used more than half the item limit, so results may be cut off."""
 
 
 class EAClient:
@@ -35,7 +39,7 @@ class EAClient:
         """Return the latest reading of every measure, with any items that didn't parse.
 
         Raises:
-            TruncatedResponseError: The response hit the item limit.
+            TruncatedResponseError: The response used more than half the item limit.
         """
         url = self._url("/data/readings", latest="", _limit=ITEM_LIMIT)
         return self._checked(url, parse_readings)
@@ -44,12 +48,24 @@ class EAClient:
         """Return every level station with its stage scale, and any unparsed items.
 
         Raises:
-            TruncatedResponseError: The response hit the item limit.
+            TruncatedResponseError: The response used more than half the item limit.
+        """
+        return parse_stations(self.level_stations_payload())
+
+    def level_stations_payload(self) -> Any:
+        """Return the raw level-station response, for storing as-is.
+
+        Raises:
+            TruncatedResponseError: The response used more than half the item limit.
         """
         url = self._url(
             "/id/stations", parameter="level", _view="full", _limit=ITEM_LIMIT
         )
-        return self._checked(url, parse_stations)
+        payload = self._transport.get_json(url)
+        items = payload.get("items") if isinstance(payload, dict) else None
+        if isinstance(items, list):
+            _guard(url, len(items))
+        return payload
 
     def _url(self, path: str, **params: object) -> str:
         return f"{self._base}{path}?{urlencode(params)}"
@@ -61,7 +77,14 @@ class EAClient:
     ) -> tuple[list[T], list[Problem]]:
         payload = self._transport.get_json(url)
         records, problems = parse(payload)
-        if len(records) + len(problems) >= ITEM_LIMIT:
-            msg = f"{url} returned {ITEM_LIMIT} items; results may be truncated"
-            raise TruncatedResponseError(msg)
+        _guard(url, len(records) + len(problems))
         return records, problems
+
+
+def _guard(url: str, count: int) -> None:
+    if count > SAFE_ITEMS:
+        msg = (
+            f"{url} returned {count:,} items, more than half the limit of "
+            f"{ITEM_LIMIT:,}; raise ITEM_LIMIT before results get cut off"
+        )
+        raise TruncatedResponseError(msg)
