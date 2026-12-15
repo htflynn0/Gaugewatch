@@ -14,7 +14,7 @@ from collections.abc import Callable
 from types import TracebackType
 from typing import Any, Protocol, Self
 
-USER_AGENT = "gaugewatch (+https://github.com/htflynn0/Gaugewatch)"
+USER_AGENT = "gaugewatch (+https://github.com/htflynn0/gaugewatch)"
 DEFAULT_TIMEOUT_SECONDS = 60.0
 # The largest response seen in the API check was about 7 MB; leave generous headroom.
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024
