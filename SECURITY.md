@@ -4,7 +4,7 @@
 
 Please report security issues privately through GitHub:
 **Security** tab → **Report a vulnerability**
-([direct link](https://github.com/htflynn0/Gaugewatch/security/advisories/new)).
+([direct link](https://github.com/htflynn0/gaugewatch/security/advisories/new)).
 
 Please don't open a public issue for a security problem.
 

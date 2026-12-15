@@ -25,7 +25,7 @@ flowchart LR
   once a day, one station-list request) and adds a small snapshot to a 14-day window kept in the Actions cache.
   [ADR-0001](docs/adr/0001-collect-hourly-and-keep-a-rolling-window.md) explains why.
 - **Every day at 06:53 UTC** it writes the report and commits it to the
-  [`data` branch](https://github.com/htflynn0/Gaugewatch/tree/data): `README.md` is the latest report, and
+  [`data` branch](https://github.com/htflynn0/gaugewatch/tree/data): `README.md` is the latest report, and
   `reports/` keeps one per day. Only that job can write to the repo, and never to `main`.
 - If the cache is lost, the window starts again from empty.
 - If a scheduled run fails, an issue labelled `collect-failure` opens, and it closes itself on the next
