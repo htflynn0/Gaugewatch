@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from gaugewatch.models import Problem, Station
+from gaugewatch.models import Measure, Problem, Station
 from gaugewatch.parse import ResponseShapeError, parse_stations
 
 FILE_NAME = "stations.json.gz"
@@ -70,3 +70,8 @@ def _read(directory: Path) -> tuple[datetime, Any] | None:
         TypeError,
     ):
         return None
+
+
+def measure_index(stations: list[Station]) -> dict[str, tuple[Station, Measure]]:
+    """Map each measure ID to its station and measure."""
+    return {m.measure_id: (s, m) for s in stations for m in s.measures}
