@@ -88,9 +88,58 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: scripts/publish-data-branch.sh "$RUNNER_TEMP/out"
 
+  # ADR-0003: after every collect, build the site from the window and deploy it to Pages.
+  site:
+    name: Build the site
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Restore the window this run collected
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SNAPSHOTS }}
+          key: snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      # Into a fresh folder outside the checkout, so nothing else ends up on the site.
+      - name: Build the site
+        run: uv run --locked gaugewatch build-site --snapshots "$SNAPSHOTS" --output "$RUNNER_TEMP/site"
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy the site to Pages
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only the newest site goes live, and never two deploys at once. The workflow-level
+    # `collect` group already runs one run at a time; this group also holds if another
+    # workflow ever deploys Pages. A queued deploy waits rather than cancelling a live one.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write # create the Pages deployment for the uploaded site
+      id-token: write # deploy-pages proves to Pages, with an OIDC token, that this run made the artifact
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
   alert:
     name: Report failures in an issue
-    needs: [collect, publish]
+    needs: [collect, publish, site, deploy]
     # Scheduled runs only: a manual run's result is already in front of you.
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-latest

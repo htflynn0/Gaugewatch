@@ -19,6 +19,8 @@ flowchart LR
     C --> W[("14-day window<br>Actions cache")]
     W --> R["report, daily"]
     R --> D["data branch"]
+    W --> S["build-site, hourly"]
+    S --> P["GitHub Pages"]
 ```
 
 - **Every hour** the [Collect workflow](.github/workflows/collect.yml) makes one `readings?latest` request (and,
@@ -27,6 +29,10 @@ flowchart LR
 - **Every day at 06:53 UTC** it writes the report and commits it to the
   [`data` branch](https://github.com/htflynn0/gaugewatch/tree/data): `README.md` is the latest report, and
   `reports/` keeps one per day. Only that job can write to the repo, and never to `main`.
+- **After every collect** the workflow builds the site from the window and deploys it to GitHub Pages from Actions
+  ([ADR-0003](docs/adr/0003-publish-a-static-site-with-pages.md)). Nothing generated is committed. The live site
+  will be at <https://htflynn0.github.io/gaugewatch/> once Pages is switched on: htflynn0 sets
+  **Settings -> Pages -> Source: GitHub Actions** once. Only the deploy job can write to Pages.
 - If the cache is lost, the window starts again from empty.
 - If a scheduled run fails, an issue labelled `collect-failure` opens, and it closes itself on the next
   successful run.
