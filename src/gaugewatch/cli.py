@@ -9,9 +9,11 @@ from pathlib import Path
 
 from gaugewatch.client import EAClient, TruncatedResponseError
 from gaugewatch.collect import ReadingSource, collect
+from gaugewatch.parse import ResponseShapeError
 from gaugewatch.report import render_report
 from gaugewatch.rules import judge_freshness
 from gaugewatch.snapshots import load_window
+from gaugewatch.stations import load_stations
 from gaugewatch.transport import FetchError, UrllibTransport
 
 DEFAULT_SNAPSHOTS = Path("data/snapshots")
@@ -94,13 +96,20 @@ def main(
         return 0
     try:
         result = collect(source_factory(), args.snapshots, clock())
-    except (FetchError, TruncatedResponseError) as err:
+    except (FetchError, TruncatedResponseError, ResponseShapeError) as err:
         print(f"gaugewatch: collect failed: {err}", file=sys.stderr)
         return 1
     print(
         f"Saved {result.readings} readings to {result.path}; "
         f"pruned {result.pruned} old file(s)."
     )
+    if result.stations_refreshed:
+        print("Refreshed the station list.")
+    if result.stations_error:
+        print(
+            f"gaugewatch: warning: station list not refreshed: {result.stations_error}",
+            file=sys.stderr,
+        )
     if result.problems:
         print(f"Skipped {len(result.problems)} item(s):", file=sys.stderr)
         for problem in result.problems[:SHOW_PROBLEMS]:
@@ -127,8 +136,14 @@ def _report(directory: Path, output: Path | None, now: datetime) -> int:
         )
         return 1
     latest = snapshots[-1]
+    stored = load_stations(directory)
+    by_measure = (
+        {m.measure_id: station for station in stored[0] for m in station.measures}
+        if stored
+        else None
+    )
     text = render_report(
-        judge_freshness(latest.readings, latest.taken_at), latest.taken_at
+        judge_freshness(latest.readings, latest.taken_at), latest.taken_at, by_measure
     )
     if output is None:
         print(text, end="")

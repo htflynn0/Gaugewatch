@@ -6,7 +6,7 @@ records what the live API returned on 2026-12-15 at about 18:36 UTC, and what it
 **Method:** seven polite requests (two seconds apart) to the
 [flood-monitoring API](https://environment.data.gov.uk/flood-monitoring/doc/reference): the level-station list, one
 `readings?latest`, one `readings` call without `_limit`, a byte range of one daily archive, the history of two
-stations, and five stations in the full view (`_view=full`). The samples kept for tests are in [`tests/data/ea/`](../../tests/data/ea/).
+stations, and a few stations in the full view (`_view=full`). The samples kept for tests are in [`tests/data/ea/`](../../tests/data/ea/).
 
 ## Findings
 
@@ -19,7 +19,7 @@ stations, and five stations in the full view (`_view=full`). The samples kept fo
 | How much history? | About **4 weeks**: station 4087 returned 2,871 readings over 29 days (about 0.9 MB). |
 | Default page size? | A `readings` call without `_limit` returned exactly **500** items. |
 | Daily archives? | `/archive/readings-YYYY-MM-DD.csv` exists: columns `dateTime,measure,value`, about **63 MB** per day, supports byte ranges. |
-| Typical ranges in bulk? | **Yes:** `stations?parameter=level&_view=full` embeds each station's `stageScale` with `typicalRangeLow`, `typicalRangeHigh`, `highestRecent` and `minOnRecord` (5 stations sampled). Without the full view, `stageScale` is only a link (2,566 of 4,252 stations have one). |
+| Typical ranges in bulk? | **Yes:** `stations?parameter=level&_view=full` embeds each station's `stageScale` with `typicalRangeLow`, `typicalRangeHigh`, `highestRecent` and `minOnRecord` (4 stations sampled; `_limit=5` returned 4, so the API can return fewer items than the limit). Without the full view, `stageScale` is only a link (2,566 of 4,252 stations have one). |
 | Station `status` field? | Three shapes: a URI string, **missing** (1,686 stations), or a **list** of URIs (3 stations). |
 
 **A real stale gauge, for comparison:** station E4405 reported every 15 minutes (largest gap 45 minutes) until
