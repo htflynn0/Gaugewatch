@@ -9,6 +9,9 @@ from pathlib import Path
 
 from gaugewatch.client import EAClient, TruncatedResponseError
 from gaugewatch.collect import ReadingSource, collect
+from gaugewatch.report import render_report
+from gaugewatch.rules import judge_freshness
+from gaugewatch.snapshots import load_window
 from gaugewatch.transport import FetchError, UrllibTransport
 
 DEFAULT_SNAPSHOTS = Path("data/snapshots")
@@ -40,6 +43,25 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_SNAPSHOTS,
         help=f"snapshot folder (default: {DEFAULT_SNAPSHOTS})",
     )
+    report_parser = commands.add_parser(
+        "report",
+        help="judge the latest snapshot and write a Markdown report",
+        description=(
+            "Judge how fresh each measure's latest reading is in the most recent "
+            "snapshot, and write the report as Markdown. Makes no network requests."
+        ),
+    )
+    report_parser.add_argument(
+        "--snapshots",
+        type=Path,
+        default=DEFAULT_SNAPSHOTS,
+        help=f"snapshot folder (default: {DEFAULT_SNAPSHOTS})",
+    )
+    report_parser.add_argument(
+        "--output",
+        type=Path,
+        help="write the report to this file instead of standard output",
+    )
     return parser
 
 
@@ -65,6 +87,8 @@ def main(
     """
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "report":
+        return _report(args.snapshots, args.output, clock())
     if args.command != "collect":
         parser.print_help()
         return 0
@@ -86,4 +110,30 @@ def main(
                 f"  ... and {len(result.problems) - SHOW_PROBLEMS} more",
                 file=sys.stderr,
             )
+    return 0
+
+
+def _report(directory: Path, output: Path | None, now: datetime) -> int:
+    snapshots, problems = load_window(directory, now)
+    for problem in problems[:SHOW_PROBLEMS]:
+        print(
+            f"gaugewatch: skipped {problem.item_id}: {problem.reason}", file=sys.stderr
+        )
+    if not snapshots:
+        print(
+            f"gaugewatch: no snapshot from the last 14 days in {directory}; "
+            "run 'gaugewatch collect' first",
+            file=sys.stderr,
+        )
+        return 1
+    latest = snapshots[-1]
+    text = render_report(
+        judge_freshness(latest.readings, latest.taken_at), latest.taken_at
+    )
+    if output is None:
+        print(text, end="")
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+        print(f"Wrote the report to {output}.")
     return 0
