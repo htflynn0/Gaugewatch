@@ -26,6 +26,8 @@ flowchart LR
   [`data` branch](https://github.com/htflynn0/Gaugewatch/tree/data): `README.md` is the latest report, and
   `reports/` keeps one per day. Only that job can write to the repo, and never to `main`.
 - If the cache is lost, the window starts again from empty.
+- If a scheduled run fails, an issue labelled `collect-failure` opens, and it closes itself on the next
+  successful run.
 
 ## Run it locally
 

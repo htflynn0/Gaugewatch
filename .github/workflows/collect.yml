@@ -87,3 +87,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/publish-data-branch.sh "$RUNNER_TEMP/out"
+
+  alert:
+    name: Report failures in an issue
+    needs: [collect, publish]
+    # Scheduled runs only: a manual run's result is already in front of you.
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # open the `collect-failure` issue, and close it when runs recover
+    steps:
+      - name: Open or close the collect-failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --label collect-failure --state open --json number --jq '.[0].number // empty')
+          if [ "$FAILED" = "true" ]; then
+            if [ -n "$open" ]; then
+              echo "Issue #$open is already open; not adding to it."
+              exit 0
+            fi
+            gh label create collect-failure --color B60205 --description "The scheduled Collect workflow failed" --force
+            gh issue create --label collect-failure \
+              --title "Scheduled collection is failing" \
+              --body "The scheduled [Collect run]($RUN_URL) failed. Later failures won't add to this issue; it closes itself on the next successful run. Data is missing for every hour it stays open."
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Recovered: [this run]($RUN_URL) succeeded."
+          fi
