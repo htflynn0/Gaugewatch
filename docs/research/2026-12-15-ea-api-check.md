@@ -3,10 +3,10 @@
 The plan's milestone 1 asks for a read-only check of the Environment Agency API before any rules are built. This
 records what the live API returned on 2026-12-15 at about 18:36 UTC, and what it means for Gaugewatch's design.
 
-**Method:** six polite requests (two seconds apart) to the
+**Method:** seven polite requests (two seconds apart) to the
 [flood-monitoring API](https://environment.data.gov.uk/flood-monitoring/doc/reference): the level-station list, one
-`readings?latest`, one `readings` call without `_limit`, a byte range of one daily archive, and the history of two
-stations. The samples kept for tests are in [`tests/data/ea/`](../../tests/data/ea/).
+`readings?latest`, one `readings` call without `_limit`, a byte range of one daily archive, the history of two
+stations, and five stations in the full view (`_view=full`). The samples kept for tests are in [`tests/data/ea/`](../../tests/data/ea/).
 
 ## Findings
 
@@ -19,6 +19,7 @@ stations. The samples kept for tests are in [`tests/data/ea/`](../../tests/data/
 | How much history? | About **4 weeks**: station 4087 returned 2,871 readings over 29 days (about 0.9 MB). |
 | Default page size? | A `readings` call without `_limit` returned exactly **500** items. |
 | Daily archives? | `/archive/readings-YYYY-MM-DD.csv` exists: columns `dateTime,measure,value`, about **63 MB** per day, supports byte ranges. |
+| Typical ranges in bulk? | **Yes:** `stations?parameter=level&_view=full` embeds each station's `stageScale` with `typicalRangeLow`, `typicalRangeHigh`, `highestRecent` and `minOnRecord` (5 stations sampled). Without the full view, `stageScale` is only a link (2,566 of 4,252 stations have one). |
 | Station `status` field? | Three shapes: a URI string, **missing** (1,686 stations), or a **list** of URIs (3 stations). |
 
 **A real stale gauge, for comparison:** station E4405 reported every 15 minutes (largest gap 45 minutes) until
@@ -38,6 +39,8 @@ stations. The samples kept for tests are in [`tests/data/ea/`](../../tests/data/
 - **Storage stays small if we keep only what the rules need.** Per run, a compact record of each station's latest
   reading (about 4,000 rows) is tiny compared with the raw API response. This makes compact daily snapshots, rather
   than a binary SQLite file in git, a realistic answer to the storage decision.
+- **Out-of-range needs no hand-built baseline.** The full station view gives each station's typical range and its
+  values on record in one call (about 7 MB for all stations, estimated from the sample), so once a day is enough.
 - **Always pass `_limit`.** The default of 500 silently truncates results.
 - **The parser must accept every `status` shape** (string, missing, list), and the fixtures now cover all three.
 
