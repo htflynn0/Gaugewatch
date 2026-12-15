@@ -1,0 +1,248 @@
+{
+ "_note": "Sample of /id/stations?parameter=level, 2026-12-15. OGL v3.0.",
+ "items": [
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH",
+   "RLOIid": "7041",
+   "catchmentName": "Cotswolds",
+   "dateOpened": "1994-01-01",
+   "easting": 417990,
+   "label": "Bourton Dickler",
+   "lat": 51.874767,
+   "long": -1.740083,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/1029TH-level-downstage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Downstream Stage",
+     "unitName": "mASD"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/1029TH-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 219610,
+   "notation": "1029TH",
+   "riverName": "River Dikler",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/1029TH/stageScale",
+   "stationReference": "1029TH",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Little Rissington",
+   "wiskiID": "1029TH"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E70024",
+   "easting": 654789,
+   "gridReference": "TM 54789 92741",
+   "label": "Lowestoft",
+   "lat": 52.47307,
+   "long": 1.75022,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E70024-level-tidal_level-Mean-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Tidal Level",
+     "unitName": "m"
+    }
+   ],
+   "northing": 292741,
+   "notation": "E70024",
+   "stationReference": "E70024"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/53197",
+   "RLOIid": "3004",
+   "catchmentName": "Bristol Avon Little Avon Axe and North Somerset St",
+   "dateOpened": "2005-01-01",
+   "easting": 374636,
+   "label": "Witham Friary",
+   "lat": 51.169425,
+   "long": -2.364153,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/53197-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    }
+   ],
+   "northing": 141195,
+   "notation": "53197",
+   "riverName": "Somerset Frome",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/53197/stageScale",
+   "stationReference": "53197",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusSuspended",
+   "town": "Witham Friary",
+   "wiskiID": "531110_FW"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E60601",
+   "RLOIid": "6276",
+   "catchmentName": "Upper and Bedford Ouse",
+   "dateOpened": "1993-03-01",
+   "datumOffset": 49.1,
+   "easting": 485450,
+   "gridReference": "SP 85450 48650",
+   "label": "Ravenstone Mill Sluice",
+   "lat": 52.129553,
+   "long": -0.753104,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E60601-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 248650,
+   "notation": "E60601",
+   "riverName": "River Great Ouse",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/E60601/stageScale",
+   "stationReference": "E60601",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusClosed",
+   "town": "Filgrave",
+   "wiskiID": "L33825"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/L2105",
+   "RLOIid": [
+    "10485",
+    "8121"
+   ],
+   "catchmentName": "Swale, Ure, Nidd and Upper Ouse",
+   "dateOpened": [
+    "2000-08-14",
+    "2026-11-30"
+   ],
+   "easting": [
+    434430,
+    434789
+   ],
+   "label": [
+    "Knaresborough",
+    "Knaresborough Temporary"
+   ],
+   "lat": [
+    54.008443,
+    54.009303
+   ],
+   "long": [
+    -1.47066,
+    -1.476127
+   ],
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/L2105-level-1-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "1",
+     "unitName": "m"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/L2105-level-stage-i-15_min-m",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "m"
+    }
+   ],
+   "northing": [
+    457067,
+    457160
+   ],
+   "notation": "L2105",
+   "riverName": "River Nidd",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/L2105/stageScale",
+   "stationReference": "L2105",
+   "status": [
+    "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+    "http://environment.data.gov.uk/flood-monitoring/def/core/statusSuspended"
+   ],
+   "town": [
+    "Knaresborough",
+    "Knaresborough Temporary"
+   ],
+   "wiskiID": "L2105"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/4087",
+   "RLOIid": "2140",
+   "catchmentName": "Tame Anker and Mease",
+   "dateOpened": "1984-04-01",
+   "easting": 406100,
+   "label": "Perry Park",
+   "lat": 52.524933,
+   "long": -1.911514,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/4087-level-logged-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Logged",
+     "unitName": "mASD"
+    },
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/4087-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 291900,
+   "notation": "4087",
+   "riverName": "River Tame",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/4087/stageScale",
+   "stationReference": "4087",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Perry Barr",
+   "wiskiID": "4087"
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/id/stations/E4405",
+   "RLOIid": "6069",
+   "catchmentName": "Witham",
+   "dateOpened": "1995-01-01",
+   "datumOffset": 14.29,
+   "easting": 505600,
+   "label": "Cranwell Line Sluice",
+   "lat": 53.00001,
+   "long": -0.427906,
+   "measures": [
+    {
+     "@id": "http://environment.data.gov.uk/flood-monitoring/id/measures/E4405-level-stage-i-15_min-mASD",
+     "parameter": "level",
+     "parameterName": "Water Level",
+     "period": 900,
+     "qualifier": "Stage",
+     "unitName": "mASD"
+    }
+   ],
+   "northing": 345900,
+   "notation": "E4405",
+   "riverName": "River Slea",
+   "stageScale": "http://environment.data.gov.uk/flood-monitoring/id/stations/E4405/stageScale",
+   "stationReference": "E4405",
+   "status": "http://environment.data.gov.uk/flood-monitoring/def/core/statusActive",
+   "town": "Sleaford",
+   "wiskiID": "L30046"
+  }
+ ]
+}

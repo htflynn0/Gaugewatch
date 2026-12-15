@@ -1,13 +1,16 @@
 [project]
-name = "python-project-template"
+name = "gaugewatch"
 version = "0.1.0"
-description = "A starting point for new Python repos, following the engineering handbook."
+description = "Audit the health of England's river-level gauges from open Environment Agency data."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 # Latest stable Python minus one (handbook: Python standard, ADR-0003).
 requires-python = ">=3.14"
 dependencies = []
+
+[project.scripts]
+gaugewatch = "gaugewatch.cli:main"
 
 [dependency-groups]
 dev = [
@@ -62,4 +65,4 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["python_project_template"]
+source = ["gaugewatch"]

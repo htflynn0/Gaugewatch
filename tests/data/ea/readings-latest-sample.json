@@ -1,0 +1,53 @@
+{
+ "_note": "Sample of /data/readings?latest (level measures), fetched 2026-12-15 18:36Z. OGL v3.0.",
+ "items": [
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/DIFF_TB3_TB1-level-tidal_level-i-15_min-m/2026-12-15T18-13-10Z",
+   "dateTime": "2026-12-15T18:13:10Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/DIFF_TB3_TB1-level-tidal_level-i-15_min-m",
+   "value": 0.4
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/TA03NHCLCC-level-groundwater-i-15_min-mAOD/2026-12-15T18-00-00Z",
+   "dateTime": "2026-12-15T18:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/TA03NHCLCC-level-groundwater-i-15_min-mAOD",
+   "value": -2.709
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/SJ38_78-level-groundwater-i-1_h-m/2026-12-15T10-00-00Z",
+   "dateTime": "2026-12-15T10:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/SJ38_78-level-groundwater-i-1_h-m",
+   "value": 13.369
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/SJ58_187-level-groundwater-i-1_h-m/2026-12-15T06-00-00Z",
+   "dateTime": "2026-12-15T06:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/SJ58_187-level-groundwater-i-1_h-m",
+   "value": 69.113
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/L3231-level-stage-i-15_min-mAOD/2026-12-02T09-45-00Z",
+   "dateTime": "2026-12-02T09:45:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/L3231-level-stage-i-15_min-mAOD",
+   "value": -0.769
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/F2125-level-stage-i-15_min-V/2026-11-16T10-30-00Z",
+   "dateTime": "2026-11-16T10:30:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/F2125-level-stage-i-15_min-V",
+   "value": 0.139
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/4087-level-stage-i-15_min-mASD/2026-12-15T18-11-38Z",
+   "dateTime": "2026-12-15T18:11:38Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/4087-level-stage-i-15_min-mASD",
+   "value": 0.465
+  },
+  {
+   "@id": "http://environment.data.gov.uk/flood-monitoring/data/readings/E4405-level-stage-i-15_min-mASD/2026-12-12T08-00-00Z",
+   "dateTime": "2026-12-12T08:00:00Z",
+   "measure": "http://environment.data.gov.uk/flood-monitoring/id/measures/E4405-level-stage-i-15_min-mASD",
+   "value": 0.104
+  }
+ ]
+}
