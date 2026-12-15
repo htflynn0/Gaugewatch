@@ -8,3 +8,4 @@ a pull request proposes an ADR, and **merging it is the acceptance**.
 | --- | --- | --- | --- |
 | [0001](0001-collect-hourly-and-keep-a-rolling-window.md) | Collect hourly from `readings?latest` and keep a rolling window | Accepted | 2026-12-15 |
 | [0002](0002-use-the-standard-library-for-http.md) | Use the standard library for HTTP | Accepted | 2026-12-15 |
+| [0003](0003-publish-a-static-site-with-pages.md) | Publish a static site to GitHub Pages from Actions | Accepted | 2026-12-15 |
