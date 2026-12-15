@@ -57,14 +57,6 @@ GOOD_PAGE = """<!DOCTYPE html>
 # The style guide's hand-drawn sample chart and map use aria-label instead of a
 # <title>, and the sample chart has no figure or data table. Remove each line when
 # the page is fixed: the test fails until this list matches exactly.
-KNOWN_PROBLEMS = [
-    'style-guide.html: <svg class="gw-chart"> has no <title>',
-    'style-guide.html: <svg class="gw-map"> has no <title>',
-    (
-        'style-guide.html: <svg class="gw-chart"> is not inside '
-        '<figure class="gw-chart-figure">'
-    ),
-]
 
 
 def _body(html: str) -> str:
@@ -329,7 +321,7 @@ def test_every_built_page_passes_the_checks(name: str) -> None:
     # render() discovers every page module, so new pages are checked automatically.
     rendered = render(SITES[name]())
     assert any(path.endswith(".html") for path in rendered)
-    assert site_problems(rendered) == KNOWN_PROBLEMS
+    assert site_problems(rendered) == []
 
 
 @pytest.mark.parametrize("name", SITES)
