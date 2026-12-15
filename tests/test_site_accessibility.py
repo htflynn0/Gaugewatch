@@ -2,11 +2,12 @@
 
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
+from gaugewatch.models import Reading
 from gaugewatch.parse import parse_readings, parse_stations
 from gaugewatch.site.build import SiteInput, render, write_site
 from gaugewatch.site.checks import (
@@ -306,12 +307,46 @@ def _fixture_site() -> SiteInput:
     )
 
 
+def _flagged_site() -> SiteInput:
+    """The recorded stations with a day of hourly readings, then three days of silence.
+
+    The recorded readings are for other stations, so the fixture site alone judges
+    nothing. Here every level gauge is flagged: the first far outside its record, the
+    rest as silent, so both kinds of gauge page, with charts, are built and checked.
+    """
+    stations = _fixture_site().stations or ()
+    measures = [m.measure_id for st in stations for m in st.measures]
+    far_out = next(m for m in measures if "-level-stage-" in m)
+    hourly = tuple(
+        Snapshot(
+            NOW + timedelta(hours=hour),
+            tuple(
+                Reading(
+                    measure,
+                    NOW + timedelta(hours=hour),
+                    (100.0 if measure == far_out else 0.5) + hour / 100,
+                )
+                for measure in measures
+            ),
+        )
+        for hour in range(24)
+    )
+    silent = Snapshot(NOW + timedelta(days=4), hourly[-1].readings)
+    return SiteInput(
+        built_at=silent.taken_at,
+        snapshots=(*hourly, silent),
+        stations=stations,
+        problems=(),
+    )
+
+
 def _empty_site() -> SiteInput:
     return SiteInput(built_at=NOW, snapshots=(), stations=None, problems=())
 
 
 SITES: dict[str, Callable[[], SiteInput]] = {
     "fixtures": _fixture_site,
+    "flagged": _flagged_site,
     "empty": _empty_site,
 }
 
