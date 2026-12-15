@@ -1,0 +1,89 @@
+name: Collect
+
+# ADR-0001: one `readings?latest` request every hour into a 14-day window kept in the
+# Actions cache, and once a day a Markdown report committed to the orphan `data` branch.
+on:
+  schedule:
+    - cron: "23 * * * *" # hourly at :23 UTC, away from the top of the hour
+    - cron: "53 6 * * *" # daily at 06:53 UTC: collect, then publish the report
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also publish the report to the data branch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One run at a time, and never cancel a run part-way: the next one waits.
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+env:
+  SNAPSHOTS: data/snapshots
+
+jobs:
+  collect:
+    name: Collect latest readings
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # uv version comes from `required-version` in pyproject.toml.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      # Cache entries can't be overwritten, so each run saves a new key and the next
+      # run restores the newest one by prefix. GitHub evicts entries unused for 7 days.
+      - name: Restore the snapshot window
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SNAPSHOTS }}
+          key: snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: snapshots-
+      - name: Collect
+        run: uv run --locked gaugewatch collect --snapshots "$SNAPSHOTS"
+      - name: Save the snapshot window
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SNAPSHOTS }}
+          key: snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+
+  publish:
+    name: Publish the report
+    needs: collect
+    if: >-
+      github.event.schedule == '53 6 * * *' ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit the report to the `data` branch; `main` stays protected by its rulesets
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Restore the window this run collected
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.SNAPSHOTS }}
+          key: snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - name: Write the report
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          mkdir -p "$RUNNER_TEMP/out/reports"
+          uv run --locked gaugewatch report --snapshots "$SNAPSHOTS" \
+            --output "$RUNNER_TEMP/out/reports/$day.md"
+          cp "$RUNNER_TEMP/out/reports/$day.md" "$RUNNER_TEMP/out/README.md"
+      - name: Commit the report to the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-data-branch.sh "$RUNNER_TEMP/out"
