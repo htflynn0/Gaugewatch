@@ -148,9 +148,14 @@ def gauge_map(
 ) -> str:
     """Draw the points as an accessible SVG map.
 
-    Flagged dots are drawn after (on top of) the others, and slightly larger. Each
-    dot has ``data-label`` and ``data-health`` attributes for scripts, a ``<title>``
-    for hover without JavaScript, and is wrapped in a link when it has an ``href``.
+    Unflagged dots (healthy and unknown, about 90% of gauges) are drawn first as one
+    ``<path>`` per health, each dot a zero-length round-capped stroke (``M x y h0``):
+    about 14 bytes a dot instead of about 170, which keeps a 4,000-gauge map inside
+    the PRD's page budget. They have no pages, so they need no links or tooltips.
+
+    Flagged dots are drawn after (on top of) them as individual, slightly larger
+    circles, each with ``data-label`` and ``data-health`` attributes for scripts, a
+    ``<title>`` for hover without JavaScript, and a link when it has an ``href``.
 
     Args:
         points: The gauges to plot, in a stable order.
@@ -165,7 +170,6 @@ def gauge_map(
     """
     ordered = sorted(points, key=lambda p: p.flagged)  # stable: keeps input order
     project = projection(ordered, width)
-    small = _number(width / 300)
     large = _number(width / 170)
     title_id, desc_id = f"{id_prefix}-title", f"{id_prefix}-desc"
     opening = (
@@ -178,12 +182,24 @@ def gauge_map(
         f'<title id="{_text(title_id)}">{_text(title)}</title>',
         f'<desc id="{_text(desc_id)}">{_text(description)}</desc>',
     ]
-    for point in ordered:
+    for health in HEALTHS:
+        moves = [
+            "M{} {}h0".format(*map(_number, project(p.easting, p.northing)))
+            for p in ordered
+            if not p.flagged and p.health == health
+        ]
+        if moves:
+            parts.append(
+                f'<path class="gw-map-dots gw-{health}" fill="none" '
+                f'stroke-linecap="round" stroke-width="{_number(width / 150)}" '
+                f'd="{"".join(moves)}"/>'
+            )
+    for point in (p for p in ordered if p.flagged):
         x, y = project(point.easting, point.northing)
         label = _text(point.label)
         dot = (
             f'<circle class="gw-map-dot gw-{point.health}" cx="{_number(x)}" '
-            f'cy="{_number(y)}" r="{large if point.flagged else small}" '
+            f'cy="{_number(y)}" r="{large}" '
             f'data-label="{label}" data-health="{point.health}">'
             f"<title>{label}</title></circle>"
         )

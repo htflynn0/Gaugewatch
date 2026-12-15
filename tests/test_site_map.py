@@ -26,6 +26,16 @@ def _dots(svg: str) -> list[ET.Element]:
     return list(_parse(svg).iter(f"{SVG}circle"))
 
 
+def _path_dots(svg: str) -> list[tuple[str, float, float]]:
+    """The unflagged dots, read back from each path's ``M x y h0`` moves."""
+    found = []
+    for path in _parse(svg).iter(f"{SVG}path"):
+        health = (path.get("class") or "").removeprefix("gw-map-dots gw-")
+        for x, y in re.findall(r"M([\d.]+) ([\d.]+)h0", path.get("d") or ""):
+            found.append((health, float(x), float(y)))
+    return found
+
+
 def _point(
     easting: float = 400_000,
     northing: float = 300_000,
@@ -111,12 +121,20 @@ def test_the_width_must_be_positive(width: float) -> None:
 
 
 def test_every_dot_lies_inside_the_viewbox() -> None:
-    points = [_point(e, n) for e, n in [(134_000, 11_000), (655_000, 657_000)]]
-    root = _parse(_map(points))
+    points = [
+        _point(e, n, health=h)
+        for e, n in [(134_000, 11_000), (655_000, 657_000)]
+        for h in ("healthy", "stale")
+    ]
+    svg = _map(points)
+    root = _parse(svg)
     _, _, width, height = map(float, (root.get("viewBox") or "").split())
-    for dot in root.iter(f"{SVG}circle"):
-        assert 0 < float(dot.get("cx", "")) < width
-        assert 0 < float(dot.get("cy", "")) < height
+    positions = [(float(d.get("cx", "")), float(d.get("cy", ""))) for d in _dots(svg)]
+    positions += [(x, y) for _, x, y in _path_dots(svg)]
+    assert len(positions) == 4
+    for x, y in positions:
+        assert 0 < x < width
+        assert 0 < y < height
 
 
 # --- dots ---------------------------------------------------------------------------
@@ -125,44 +143,63 @@ def test_every_dot_lies_inside_the_viewbox() -> None:
 def test_flagged_dots_are_drawn_after_healthy_ones() -> None:
     points = [
         _point(label="a", health="late", href="a.html"),
-        _point(label="b"),
+        _point(100_000, 100_000, label="b"),
         _point(label="c", health="out-of-range", href="c.html"),
         _point(label="d", health="unknown"),
         _point(label="e", health="stale", href="e.html"),
-        _point(label="f"),
+        _point(200_000, 200_000, label="f"),
     ]
-    order = [dot.get("data-label") for dot in _dots(_map(points))]
-    # Unflagged first, then flagged, each keeping its input order.
-    assert order == ["b", "d", "f", "a", "c", "e"]
+    svg = _map(points)
+    # Unflagged dots come first, as one path per health, keeping input order...
+    assert [h for h, _, _ in _path_dots(svg)] == ["healthy", "healthy", "unknown"]
+    healthy = [(x, y) for h, x, y in _path_dots(svg) if h == "healthy"]
+    assert healthy[0][0] < healthy[1][0]  # b (further west) before f
+    # ...then the flagged circles, on top, in input order.
+    assert svg.rindex("<path") < svg.index("<circle")
+    assert [dot.get("data-label") for dot in _dots(svg)] == ["a", "c", "e"]
 
 
 def test_flagged_dots_are_larger() -> None:
-    dots = _dots(_map([_point(health="stale"), _point(health="healthy")]))
-    radius = {dot.get("data-health"): float(dot.get("r", "")) for dot in dots}
-    assert radius["stale"] > radius["healthy"]
+    root = _parse(_map([_point(health="stale"), _point(health="healthy")]))
+    (circle,) = root.iter(f"{SVG}circle")
+    (path,) = root.iter(f"{SVG}path")
+    # A round-capped zero-length stroke is a dot of radius stroke-width / 2.
+    assert float(circle.get("r", "")) > float(path.get("stroke-width", "")) / 2
 
 
 @pytest.mark.parametrize("health", HEALTHS)
 def test_each_dot_has_the_shared_classes_and_data(health: str) -> None:
-    (dot,) = _dots(_map([_point(health=health, label="Kew Bridge")]))
-    assert dot.get("class") == f"gw-map-dot gw-{health}"
-    assert dot.get("data-health") == health
-    assert dot.get("data-label") == "Kew Bridge"
-    assert dot.findtext(f"{SVG}title") == "Kew Bridge"
+    svg = _map([_point(health=health, label="Kew Bridge")])
+    if MapPoint(0, 0, health, "x").flagged:
+        (dot,) = _dots(svg)
+        assert dot.get("class") == f"gw-map-dot gw-{health}"
+        assert dot.get("data-health") == health
+        assert dot.get("data-label") == "Kew Bridge"
+        assert dot.findtext(f"{SVG}title") == "Kew Bridge"
+    else:
+        (path,) = _parse(svg).iter(f"{SVG}path")
+        assert path.get("class") == f"gw-map-dots gw-{health}"
+        assert [h for h, _, _ in _path_dots(svg)] == [health]
+        assert _dots(svg) == []
 
 
 def test_the_svg_carries_no_colours() -> None:
     svg = _map([_point(health=h) for h in HEALTHS])
-    assert not re.search(r"fill|stroke|style|#[0-9a-fA-F]{3}", svg)
+    # Only geometry: fill="none" on the paths, never a colour or inline style.
+    assert re.findall(r'\bfill="([^"]*)"', svg) == ["none", "none"]
+    assert not re.search(r'\bstroke="|style=|#[0-9a-fA-F]{3}|rgb\(', svg)
 
 
 def test_dots_with_a_page_link_to_it() -> None:
-    root = _parse(_map([_point(label="a"), _point(label="b", href="g/b.html")]))
+    root = _parse(
+        _map([_point(label="a"), _point(label="b", health="late", href="g/b.html")])
+    )
     links = list(root.iter(f"{SVG}a"))
     assert len(links) == 1
     assert links[0].get("href") == "g/b.html"
-    assert links[0].find(f"{SVG}circle") is not None
-    assert links[0].find(f"{SVG}circle").get("data-label") == "b"  # type: ignore[union-attr]
+    circle = links[0].find(f"{SVG}circle")
+    assert circle is not None
+    assert circle.get("data-label") == "b"
 
 
 def test_an_unknown_health_is_rejected() -> None:
@@ -227,11 +264,16 @@ def test_an_empty_map_is_valid_and_has_no_dots() -> None:
 
 
 def test_output_is_deterministic_and_rounded() -> None:
-    points = [_point(123_456.789, 234_567.891), _point(345_678.9, 456_789.1)]
+    points = [
+        _point(123_456.789, 234_567.891),
+        _point(345_678.9, 456_789.1, health="stale"),
+    ]
     svg = _map(points)
     assert svg == _map(points)
-    numbers = re.findall(r'(?:cx|cy|r)="([^"]+)"', svg)
-    assert numbers
+    numbers = re.findall(r'(?:cx|cy|r|stroke-width)="([^"]+)"', svg)
+    numbers += [n for _, x, y in _path_dots(svg) for n in (str(x), str(y))]
+    numbers += re.findall(r"M([\d.]+) ([\d.]+)h0", svg)[0]
+    assert len(numbers) >= 6
     assert all(re.fullmatch(r"\d+(\.\d)?", n) for n in numbers)
 
 
@@ -247,9 +289,11 @@ def test_a_large_map_stays_compact() -> None:
         for i in range(4_000)
     ]
     svg = _map(points)
-    assert len(_dots(svg)) == 4_000
-    # About 190 bytes a dot with these 17-character labels.
-    assert len(svg.encode()) < 4_000 * 200
+    assert len(_dots(svg)) == 400
+    assert len(_path_dots(svg)) == 3_600
+    # The PRD's budget is 300 KB a page; the map must leave room for the rest.
+    # About 15 bytes per healthy dot and 190 per flagged one: about 130 KB here.
+    assert len(svg.encode()) < 150_000
 
 
 # --- summary ------------------------------------------------------------------------

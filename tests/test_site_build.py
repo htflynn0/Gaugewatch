@@ -115,7 +115,7 @@ def test_the_command_lists_skipped_files(
         ["build-site", "--snapshots", str(tmp_path), "--output", str(tmp_path / "o")],
         clock=lambda: NOW,
     )
-    assert "gaugewatch: skipped 20261215T1700Z.csv.gz" in capsys.readouterr().err
+    assert "gaugewatch: note: 20261215T1700Z.csv.gz" in capsys.readouterr().err
 
 
 def test_modules_without_a_build_function_are_not_pages(
