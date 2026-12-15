@@ -2,41 +2,38 @@
 
 from html import escape
 
+from gaugewatch.site import layout
 from gaugewatch.site.build import SiteInput
-
-# The OGL attribution and not-endorsed note; T02's layout takes this over.
-ATTRIBUTION_HTML = (
-    "Uses Environment Agency flood and river level data from the real-time data API "
-    '(Beta), licensed under the <a href="https://www.nationalarchives.gov.uk/doc/'
-    'open-government-licence/version/3/">Open Government Licence v3.0</a>. '
-    "Gaugewatch is not endorsed by the Environment Agency."
-)
 
 
 def build(site: SiteInput) -> dict[str, str]:
-    """Return ``index.html``: when the data was collected, and the licence."""
+    """Return ``index.html``: what the site is, and when the data was collected."""
     latest = site.latest
-    when = (
-        f"Data collected {latest.taken_at:%Y-%m-%d %H:%M} UTC from "
-        f"{len(latest.readings):,} measures."
-        if latest
-        else "No data collected yet."
-    )
-    html = f"""<!DOCTYPE html>
-<html lang="en-GB">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gaugewatch</title>
-</head>
-<body>
-<main>
-<h1>Gaugewatch</h1>
-<p>The health of England's river-level gauges. The full site is being built.</p>
-<p>{escape(when)}</p>
-</main>
-<footer><p>{ATTRIBUTION_HTML}</p></footer>
-</body>
-</html>
-"""
-    return {"index.html": html}
+    if latest:
+        figure = layout.headline_number(
+            f"{len(latest.readings):,}",
+            "measures read in the latest hourly collection.",
+            note=f"Data collected {latest.taken_at:%Y-%m-%d %H:%M} UTC.",
+        )
+        when = (
+            f"Data collected {latest.taken_at:%Y-%m-%d %H:%M} UTC from "
+            f"{len(latest.readings):,} measures."
+        )
+    else:
+        figure = ""
+        when = "No data collected yet."
+    body = f"""<span class="gw-kicker">England's river gauges</span>
+<h1>Which river gauges can we trust right now?</h1>
+<p class="gw-lede">Gaugewatch checks every Environment Agency river-level gauge each
+hour, and flags the ones that have gone quiet or report readings far outside their
+record. The full site is being built.</p>
+{figure}
+<p class="gw-muted">{escape(when)}</p>
+{
+        layout.callout(
+            "<p>This page is a placeholder. The design is on show in the "
+            '<a href="style-guide.html">style guide</a>.</p>',
+            title="Work in progress",
+        )
+    }"""
+    return {"index.html": layout.page(layout.SITE_NAME, body, current="index.html")}
