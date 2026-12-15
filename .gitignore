@@ -8,3 +8,6 @@ __pycache__/
 
 # Local Gaugewatch data (snapshots live in the Actions cache, not in git)
 /data/
+
+# Git worktrees that Claude Code sub-agents work in (see PRD-0001, "Process")
+/.claude/worktrees/
