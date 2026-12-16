@@ -34,6 +34,10 @@ _STATUS_SUFFIXES = {
 }
 # Plausible British National Grid ranges, in metres, inclusive.
 _GRID_LIMITS = {"easting": 700_000.0, "northing": 1_300_000.0}
+# Groundwater boreholes are filed as level measures, but they upload once or twice a
+# day, so the river rules would wrongly call most of them late. They're left out until
+# they have rules of their own (docs/research/2026-12-16-groundwater-measures.md).
+NOT_RIVER_LEVEL = frozenset({"Groundwater"})
 
 
 class ResponseShapeError(ValueError):
@@ -53,7 +57,8 @@ def parse_stations(
         payload: The decoded JSON response.
 
     Returns:
-        The stations that parsed, and a problem for each item that didn't. A station
+        The stations that parsed, with their river-level measures only (not
+        groundwater), and a problem for each item that didn't. A station
         whose ``easting`` or ``northing`` is invalid is kept with that coordinate set
         to None, and also gets a problem saying so.
 
@@ -150,7 +155,9 @@ def _station(item: object) -> tuple[Station, list[str]]:
     measures = tuple(
         _measure(m)
         for m in raw_measures
-        if isinstance(m, Mapping) and m.get("parameter") == "level"
+        if isinstance(m, Mapping)
+        and m.get("parameter") == "level"
+        and m.get("qualifier") not in NOT_RIVER_LEVEL
     )
     scale = item.get("stageScale")
     downstage = item.get("downstageScale")
