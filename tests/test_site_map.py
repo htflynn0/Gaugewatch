@@ -308,13 +308,13 @@ def test_the_summary_counts_by_health_in_a_fixed_order() -> None:
         _point(health="out-of-range"),
     ]
     assert map_summary(points) == (
-        "5 gauges: 2 healthy, 1 flagged as stale, 1 flagged as out of range, "
+        "5 gauges: 2 healthy, 1 flagged as silent, 1 far outside the record, "
         "1 of unknown health."
     )
 
 
 def test_the_summary_of_one_gauge() -> None:
-    assert map_summary([_point(health="late")]) == "1 gauge: 1 flagged as late."
+    assert map_summary([_point(health="late")]) == "1 gauge: 1 late."
 
 
 def test_the_summary_uses_thousands_separators() -> None:
