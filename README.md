@@ -26,9 +26,11 @@ flowchart LR
 - **Every hour** the [Collect workflow](.github/workflows/collect.yml) makes one `readings?latest` request (and,
   once a day, one station-list request) and adds a small snapshot to a 14-day window kept in the Actions cache.
   [ADR-0001](docs/adr/0001-collect-hourly-and-keep-a-rolling-window.md) explains why.
-- **Every day at 06:53 UTC** it writes the report and commits it to the
-  [`data` branch](https://github.com/htflynn0/gaugewatch/tree/data): `README.md` is the latest report, and
-  `reports/` keeps one per day. Only that job can write to the repo, and never to `main`.
+- **Every day at 06:53 UTC** it writes the report and a summary, and commits them to the
+  [`data` branch](https://github.com/htflynn0/gaugewatch/tree/data): `README.md` is the latest report,
+  `reports/` keeps one per day, and `summaries/` keeps each day's state of every judged gauge for each rule, as
+  gzipped CSV (`measure, rule, state, value, last_reading, run_at`). Only that job can write to the repo, and never to
+  `main`.
 - **After every collect** the workflow builds the site from the window and deploys it to GitHub Pages from Actions
   ([ADR-0003](docs/adr/0003-publish-a-static-site-with-pages.md)). Nothing generated is committed. The live site
   will be at <https://htflynn0.github.io/gaugewatch/> once Pages is switched on: htflynn0 sets
