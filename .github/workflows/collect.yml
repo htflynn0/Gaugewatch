@@ -1,7 +1,8 @@
 name: Collect
 
 # ADR-0001: one `readings?latest` request every hour into a 14-day window kept in the
-# Actions cache, and once a day a Markdown report committed to the orphan `data` branch.
+# Actions cache, and once a day a Markdown report and a summary CSV committed to the
+# orphan `data` branch.
 on:
   schedule:
     - cron: "23 * * * *" # hourly at :23 UTC, away from the top of the hour
@@ -83,7 +84,13 @@ jobs:
           uv run --locked gaugewatch report --snapshots "$SNAPSHOTS" \
             --output "$RUNNER_TEMP/out/reports/$day.md"
           cp "$RUNNER_TEMP/out/reports/$day.md" "$RUNNER_TEMP/out/README.md"
-      - name: Commit the report to the data branch
+      # Kept forever on `data`: change tracking compares one day with the next.
+      - name: Write the daily summary
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          uv run --locked gaugewatch summarise --snapshots "$SNAPSHOTS" \
+            --output "$RUNNER_TEMP/out/summaries/$day.csv.gz"
+      - name: Commit the report and summary to the data branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/publish-data-branch.sh "$RUNNER_TEMP/out"
