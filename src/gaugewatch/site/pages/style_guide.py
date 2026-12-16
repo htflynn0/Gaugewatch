@@ -5,10 +5,14 @@ of the shared blocks and CSS classes (headline numbers, badges, a callout, a tab
 a chart and a map), all built with the same code the real pages use.
 """
 
+from datetime import UTC, datetime, timedelta
 from html import escape
+from math import sin
 
 from gaugewatch.site import layout
 from gaugewatch.site.build import SiteInput
+from gaugewatch.site.charts import data_table, line_chart
+from gaugewatch.site.map import MapPoint, gauge_map, map_summary
 from gaugewatch.site.tokens import (
     AA_MINIMUM,
     CONTRAST_PAIRS,
@@ -231,40 +235,46 @@ def _table() -> str:
 
 
 def _chart_and_map() -> str:
-    dots = "\n".join(
-        f'<circle class="gw-map-dot gw-{state}" cx="{40 + 70 * i}" '
-        f'cy="{30 + 18 * (i % 2)}" r="9"><title>{escape(state)}</title></circle>'
-        for i, state in enumerate(HEALTH_STATES)
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    # 14 days of invented hourly levels: a daily swing on a slow rise.
+    points = [
+        (start + timedelta(hours=h), round(1.0 + h / 700 + 0.15 * sin(h / 4), 3))
+        for h in range(14 * 24)
+    ]
+    chart = line_chart(
+        points,
+        title="Sample gauge: river level over 14 days",
+        description="Invented readings, inside the sample range on record.",
+        band=(0.7, 1.9),
+        latest=points[-1],
+        unit="m",
+        chart_id="sg-sample-chart",
+    )
+    table = data_table(points, caption="Sample gauge readings", unit="m")
+    map_points = [
+        MapPoint(150_000 + 60_000 * i, 100_000 + 90_000 * (i % 3), state, label)
+        for i, (state, label) in enumerate(
+            (state, f"Sample gauge ({state})") for state in (*HEALTH_STATES, "healthy")
+        )
+    ]
+    sample_map = gauge_map(
+        map_points,
+        title="Sample map: one dot for each health state",
+        description=map_summary(map_points),
+        id_prefix="sg-sample-map",
     )
     return f"""<section class="gw-section" aria-labelledby="sg-chart">
-<h2 id="sg-chart">Chart and map classes</h2>
-<div class="gw-aside-layout">
-<div>
-<p>A 14-day level chart: the dashed band is the gauge's range on record, the line
-is the readings, and the dot is the latest reading.</p>
-<p class="gw-muted gw-small">Sample shapes drawn by hand; the real charts come from
-<code>gaugewatch.site.charts</code>.</p>
-</div>
-<svg class="gw-chart" viewBox="0 0 600 220" role="img"
- aria-label="Sample chart: a level line inside its range on record">
-<line class="gw-chart-grid" x1="50" y1="40" x2="590" y2="40"/>
-<line class="gw-chart-grid" x1="50" y1="110" x2="590" y2="110"/>
-<rect class="gw-chart-band" x="50" y="60" width="540" height="110"/>
-<polyline class="gw-chart-line"
- points="50,140 120,132 190,128 260,100 330,92 400,118 470,124 540,80 580,72"/>
-<circle class="gw-chart-latest" cx="580" cy="72" r="5"/>
-<line class="gw-chart-axis" x1="50" y1="180" x2="590" y2="180"/>
-<line class="gw-chart-axis" x1="50" y1="30" x2="50" y2="180"/>
-<text class="gw-chart-label" x="44" y="44" text-anchor="end">2.0</text>
-<text class="gw-chart-label" x="44" y="114" text-anchor="end">1.0</text>
-<text class="gw-chart-label" x="50" y="200">1 Dec</text>
-<text class="gw-chart-label" x="590" y="200" text-anchor="end">14 Dec</text>
-</svg>
-</div>
-<svg class="gw-map" viewBox="0 0 380 70" role="img"
- aria-label="Sample map dots, one for each health state">
-{dots}
-</svg>
+<h2 id="sg-chart">Chart and map</h2>
+<p>Drawn by the same code as the real pages, from invented data.</p>
+<figure class="gw-chart-figure">
+{chart}
+<figcaption>A 14-day level chart: the band is the gauge's range on record, the line
+is the readings, and the dot is the latest reading.</figcaption>
+<details><summary>Show the readings as a table</summary>
+<div class="gw-table-wrap">{table}</div>
+</details>
+</figure>
+{sample_map}
 </section>"""
 
 
