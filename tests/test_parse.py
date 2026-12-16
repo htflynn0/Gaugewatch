@@ -161,6 +161,36 @@ def test_a_single_measure_object_is_accepted() -> None:
     assert stations[0].measures[0].period_seconds == 900
 
 
+def test_groundwater_boreholes_are_left_out() -> None:
+    stations, problems = parse_stations(
+        {
+            "items": [
+                {
+                    "stationReference": "S1",
+                    "measures": [
+                        {"@id": "river", "parameter": "level", "qualifier": "Stage"},
+                        {
+                            "@id": "bore",
+                            "parameter": "level",
+                            "qualifier": "Groundwater",
+                        },
+                    ],
+                },
+                {
+                    "stationReference": "B1",
+                    "measures": {
+                        "@id": "b",
+                        "parameter": "level",
+                        "qualifier": "Groundwater",
+                    },
+                },
+            ]
+        }
+    )
+    assert problems == []
+    assert [[m.measure_id for m in s.measures] for s in stations] == [["river"], []]
+
+
 @pytest.mark.parametrize(
     ("bad", "reason"),
     [

@@ -107,6 +107,7 @@ def test_page_footer_carries_the_licence_and_not_endorsed_note() -> None:
 def test_page_links_relative_to_the_root_for_pages_in_folders() -> None:
     html = layout.page("Gauge", "", path_to_root="../")
     assert '<link rel="stylesheet" href="../style.css">' in html
+    assert '<script defer src="../assets/site.js"></script>' in html
     assert '<a class="gw-site-name" href="../index.html">Gaugewatch</a>' in html
     assert '<a href="../method.html">Method</a>' in html
     assert "aria-current" not in html
@@ -252,6 +253,7 @@ def test_every_page_is_well_formed_and_uses_the_layout() -> None:
         if path.endswith(".html"):
             assert_well_formed(text)
             assert '<link rel="stylesheet" href="style.css">' in text
+            assert '<script defer src="assets/site.js"></script>' in text
             assert "not endorsed by the Environment Agency" in text
 
 
@@ -280,3 +282,31 @@ def test_unflagged_map_dots_are_coloured_by_stroke() -> None:
     rule = css.split(".gw-map-dots {", 1)[1].split("}", 1)[0]
     assert "fill: none;" in rule
     assert "stroke: var(--gw-status" in rule
+
+
+# The site script (assets/site.js). Its behaviour isn't tested here (ADR-0003);
+# these tests hold it to the ticket's limits and keep it in step with the pages.
+
+SITE_JS = (Path(str(ASSETS)) / "site.js").read_text(encoding="utf-8")
+
+
+def test_the_site_script_is_small_and_has_no_dependencies() -> None:
+    assert len(SITE_JS.encode()) < 15 * 1024
+    assert "import " not in SITE_JS
+    assert "require(" not in SITE_JS
+    assert "http" not in SITE_JS
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["gw-tooltip", "gw-is-active", "gw-is-dimmed", "gw-filter", "gw-filter-status"],
+)
+def test_every_class_the_script_adds_is_styled(name: str) -> None:
+    assert name in SITE_JS
+    assert re.search(rf"\.{re.escape(name)}(?![\w-])", stylesheet.stylesheet())
+
+
+def test_the_script_finds_what_the_pages_mark_up() -> None:
+    # The hooks site.js relies on: the map, its dots, and the flagged-table rows.
+    for hook in ('"svg.gw-map"', '"circle.gw-map-dot"', '"tbody tr[data-health]"'):
+        assert hook in SITE_JS
