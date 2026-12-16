@@ -1,7 +1,8 @@
 """The page shell every page shares, and small reusable HTML blocks.
 
 Pages build their body HTML and pass it to :func:`page`, which adds the head, the
-skip link, the header and navigation, and the footer with the data licence. Every
+skip link, the header and navigation, the footer with the data licence, and the
+site script (which only adds behaviour; every page is complete without it). Every
 inserted string is escaped except the body HTML, which the page has built itself.
 """
 
@@ -60,6 +61,7 @@ def page(
 <title>{escape(full_title)}</title>
 <meta name="description" content="{escape(description)}">
 <link rel="stylesheet" href="{root}style.css">
+<script defer src="{root}assets/site.js"></script>
 </head>
 <body>
 <a class="gw-skip-link" href="#main">Skip to main content</a>

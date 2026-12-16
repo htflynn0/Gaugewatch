@@ -2,7 +2,7 @@
 
 - **Milestone:** M4
 - **Blocked by:** nothing
-- **Blocks:** nothing
+- **Blocks:** [T21](T21-judge-each-measure-type.md)
 - **Touches:** `docs/research/`, `docs/prd/`
 
 ## Goal

@@ -428,6 +428,36 @@ th.gw-num, td.gw-num {
   stroke: var(--gw-status, var(--gw-unknown));
 }
 
+/* Added by assets/site.js: map tooltip, linked highlighting, table filters */
+.gw-tooltip {
+  position: absolute;
+  max-width: 16rem;
+  padding: var(--gw-space-1) var(--gw-space-2);
+  background: var(--gw-surface);
+  color: var(--gw-text);
+  border: 1px solid var(--gw-rule);
+  font-family: var(--gw-font-sans);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.gw-map-dot.gw-is-active { stroke: var(--gw-text); stroke-width: 3; }
+.gw-map-dot.gw-is-dimmed { opacity: 0.25; }
+tr.gw-is-active > * { background: var(--gw-surface); }
+.gw-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2);
+  align-items: center;
+}
+.gw-filter input {
+  font: inherit;
+  color: var(--gw-text);
+  background: var(--gw-bg);
+  border: 1px solid var(--gw-text-muted);
+  padding: var(--gw-space-1) var(--gw-space-2);
+}
+.gw-filter-status { color: var(--gw-text-muted); }
+
 /* Style guide swatches and samples */
 .sg-swatches { list-style: none; padding: 0; columns: 2 12rem; max-width: none; }
 .sg-swatches li { display: flex; gap: var(--gw-space-2); align-items: center; }

@@ -7,12 +7,12 @@ from importlib.metadata import version
 
 from gaugewatch.client import EAClient
 from gaugewatch.collect import ReadingSource
-from gaugewatch.commands import build_site, collect, report
+from gaugewatch.commands import build_site, collect, report, summarise
 from gaugewatch.commands.common import Context
 from gaugewatch.transport import UrllibTransport
 
 # Each module adds one sub-command; a new command is one line here.
-COMMANDS = (collect, report, build_site)
+COMMANDS = (collect, report, summarise, build_site)
 
 
 def build_parser() -> argparse.ArgumentParser:
