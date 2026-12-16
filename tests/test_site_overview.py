@@ -8,7 +8,8 @@ from pathlib import Path
 
 from gaugewatch.models import Measure, Reading, StageScale, Station, StationStatus
 from gaugewatch.parse import parse_stations
-from gaugewatch.site.build import SiteInput, render
+from gaugewatch.site import layout
+from gaugewatch.site.build import ASSETS, SiteInput, render
 from gaugewatch.site.map import map_summary
 from gaugewatch.site.model import build_model
 from gaugewatch.site.pages import overview
@@ -472,3 +473,27 @@ def test_a_realistic_4000_gauge_page_stays_inside_the_budget() -> None:
     html = _html(site)
     assert_well_formed(html)
     assert len(html.encode()) < PAGE_BUDGET
+
+
+# What the site script (assets/site.js) relies on
+
+
+def test_the_script_names_each_health_as_the_map_key_does() -> None:
+    script = (Path(str(ASSETS)) / "site.js").read_text(encoding="utf-8")
+    block = script[script.index("HEALTH_WORDS = {") : script.index("};")]
+    words = dict(re.findall(r'"?([\w-]+)"?: "([^"]+)"', block))
+    assert set(words) == {"healthy", "late", "stale", "out-of-range", "unknown"}
+    key = _section(_html(_mixed()), "gw-map-heading")
+    for health, label in words.items():
+        assert layout.health_badge(health, label) in key
+
+
+def test_each_flagged_row_links_the_same_page_as_its_map_dot() -> None:
+    html = _html(_mixed())
+    map_links = re.findall(r'<a href="([^"]+)"><circle class="gw-map-dot', html)
+    row_links = [
+        re.search(r'<a href="([^"]+)">Gauge page</a>', row).group(1)  # type: ignore[union-attr]
+        for row in _rows(html)
+    ]
+    assert map_links and row_links
+    assert set(map_links) <= set(row_links)
