@@ -150,6 +150,22 @@ course.
 Deliberately open. [T20](tickets/T20-research-other-measure-types.md) researches how rainfall, flow and groundwater
 measures fail, and proposes rules and tickets. Those tickets are added in a PR at the start of M4.
 
+_Proposed, for htflynn0 to accept:_ T20's research notes on
+[rainfall](../research/2026-12-16-rainfall-measures.md), [flow](../research/2026-12-16-flow-measures.md) and
+[groundwater](../research/2026-12-16-groundwater-measures.md) lead to five tickets:
+
+- [T21](tickets/T21-judge-each-measure-type.md): classify each measure's type, so each is judged only by its own
+  rules. Groundwater boreholes leave the river rules, which today mark most of them "late" because they upload once
+  or twice a day.
+- [T22](tickets/T22-groundwater-rules.md): groundwater freshness for daily uploads, range on record where it exists,
+  sudden steps and long flat lines.
+- [T23](tickets/T23-rainfall-rules.md): rainfall impossible values, and gauges dry while their neighbours are wet.
+- [T24](tickets/T24-flow-rules.md): negative flow, and flow frozen while the river level moves.
+- [T25](tickets/T25-other-measures-on-the-site.md): the new types on the overview, map, gauge and method pages.
+
+No out-of-range rule is proposed for rainfall or flow: the API has no range on record for them, and getting one is a
+new data source that would need an ADR.
+
 ## Process
 
 - **Tickets** live in [`tickets/`](tickets/). Each lists what blocks it, what it blocks, and the files it touches.

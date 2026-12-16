@@ -25,6 +25,11 @@ Tickets in the same row of a milestone can run in parallel.
 | [T18](tickets/T18-research-ea-maintenance-notices.md) | M3 | Research EA maintenance and outage notices | - |
 | [T19](tickets/T19-stronger-wording.md) | M3 | Stronger wording once accuracy is measured | T17, T08 |
 | [T20](tickets/T20-research-other-measure-types.md) | M4 | Research how rainfall, flow and groundwater measures fail | - |
+| [T21](tickets/T21-judge-each-measure-type.md) | M4 | Judge each measure type by its own rules | T20 |
+| [T22](tickets/T22-groundwater-rules.md) | M4 | Groundwater rules | T21, T15 |
+| [T23](tickets/T23-rainfall-rules.md) | M4 | Rainfall rules | T21 |
+| [T24](tickets/T24-flow-rules.md) | M4 | Flow rules | T21, T15 |
+| [T25](tickets/T25-other-measures-on-the-site.md) | M4 | Show rainfall, flow and groundwater on the site | T22, T23, T24, T14 |
 
 ## Dependencies
 
@@ -57,6 +62,11 @@ flowchart LR
     end
     subgraph M4
         T20["T20"]
+        T21["T21"]
+        T22["T22"]
+        T23["T23"]
+        T24["T24"]
+        T25["T25"]
     end
     T01 --> T02
     T01 --> T03
@@ -84,6 +94,16 @@ flowchart LR
     T16 --> T17
     T17 --> T19
     T08 --> T19
+    T20 --> T21
+    T21 --> T22
+    T15 --> T22
+    T21 --> T23
+    T21 --> T24
+    T15 --> T24
+    T22 --> T25
+    T23 --> T25
+    T24 --> T25
+    T14 --> T25
 ```
 
 ## Waves (as parallel as the dependencies allow)
@@ -99,3 +119,6 @@ flowchart LR
 9. **M3:** T17
 10. **M3:** T19
 11. **M4:** T20
+12. **M4:** T21
+13. **M4:** T22, then T23, then T24 (all three edit `rules.py` and `site/model.py`, so they go one after another)
+14. **M4:** T25
