@@ -102,7 +102,8 @@ def _select(
     level = [j for j in judgements if j.measure_id in stations]
     judged = [j for j in level if stations[j.measure_id].status not in NOT_JUDGED]
     return judged, (
-        f"Level gauges only. {len(level) - len(judged):,} more at suspended or "
+        "River-level gauges only; groundwater boreholes are not judged yet. "
+        f"{len(level) - len(judged):,} more at suspended or "
         "closed stations are not judged."
     )
 

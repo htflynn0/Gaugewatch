@@ -31,6 +31,10 @@ ADRS = (
         "0003-publish-a-static-site-with-pages.md",
         "ADR-0003: Publish a static site to GitHub Pages from Actions",
     ),
+    (
+        "0004-test-the-site-script-in-a-headless-browser.md",
+        "ADR-0004: Test the site script in a headless browser with Playwright",
+    ),
 )
 PRD = ("prd/0001-next-round.md", "PRD-0001: the plan for this round of work")
 

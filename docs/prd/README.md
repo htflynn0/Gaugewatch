@@ -30,6 +30,7 @@ Tickets in the same row of a milestone can run in parallel.
 | [T23](tickets/T23-rainfall-rules.md) | M4 | Rainfall rules | T21 |
 | [T24](tickets/T24-flow-rules.md) | M4 | Flow rules | T21, T15 |
 | [T25](tickets/T25-other-measures-on-the-site.md) | M4 | Show rainfall, flow and groundwater on the site | T22, T23, T24, T14 |
+| [T26](tickets/T26-browser-tests.md) | M1 | Test the site script in a headless browser | T09 |
 
 ## Dependencies
 
@@ -47,6 +48,7 @@ flowchart LR
         T09["T09"]
         T10["T10"]
         T11["T11"]
+        T26["T26"]
     end
     subgraph M2
         T12["T12"]
@@ -83,6 +85,7 @@ flowchart LR
     T07 --> T09
     T01 --> T10
     T02 --> T11
+    T09 --> T26
     T05 --> T12
     T12 --> T13
     T13 --> T14
@@ -122,3 +125,5 @@ flowchart LR
 12. **M4:** T21
 13. **M4:** T22, then T23, then T24 (all three edit `rules.py` and `site/model.py`, so they go one after another)
 14. **M4:** T25
+
+T26 (browser tests for the site script) was added after T09 shipped; it can run any time.
