@@ -9,6 +9,10 @@
 
 Find out whether the EA publishes maintenance or outage notices for gauges that could confirm or challenge labels.
 
+## Outcome
+
+See [the research note](../../research/2026-12-16-ea-maintenance-notices.md).
+
 ## Acceptance criteria
 
 - A research note with sources, coverage, licence and whether it's usable, linked from the PRD

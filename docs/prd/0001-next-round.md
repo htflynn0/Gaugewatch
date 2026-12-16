@@ -143,7 +143,9 @@ course.
   counted.
 - **Flat-line:** once the window holds several days, choose the threshold from the real data (how long a value stays
   exactly constant on healthy gauges). The rule is: unchanged across N hourly samples.
-- **Outside evidence:** research whether EA maintenance or outage notices exist that could confirm labels.
+- **Outside evidence:** research whether EA maintenance or outage notices exist that could confirm labels. The
+  [research note](../research/2026-12-16-ea-maintenance-notices.md) found none: only EA status fields, which can
+  occasionally confirm a silent label, so blind labels stay the only measure.
 
 ### Building M4 Breadth
 
