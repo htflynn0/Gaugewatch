@@ -25,17 +25,20 @@ EMPTY = SiteInput(built_at=NOW, snapshots=(), stations=None, problems=())
 
 def test_page_modules_are_discovered() -> None:
     names = [m.__name__.rsplit(".", 1)[-1] for m in page_modules()]
-    assert "home" in names
+    assert "overview" in names
     assert names == sorted(names)
 
 
-def test_the_placeholder_home_page_says_when_data_was_collected(
+def test_the_overview_says_when_data_was_collected(
     tmp_path: Path,
 ) -> None:
     write_snapshot(tmp_path, NOW, [Reading("m1", NOW, 1.0)])
     pages = render(load_input(tmp_path, NOW))
     html = pages["index.html"]
-    assert "Data collected 2026-12-15 18:00 UTC from 1 measures." in html
+    assert (
+        'Data collected <time datetime="2026-12-15T18:00:00+00:00">'
+        "15 Dec 2026 18:00 UTC</time>, from 1 measure." in html
+    )
     assert "Open Government Licence v3.0" in html
     assert "not endorsed by the Environment Agency" in html
     assert '<html lang="en-GB">' in html
@@ -104,7 +107,7 @@ def test_the_command_builds_the_site(
     )
     assert code == 0
     assert "file(s) to" in capsys.readouterr().out
-    assert "Data collected 2026-12-15 17:00 UTC" in (out / "index.html").read_text()
+    assert "17:00 UTC</time>, from 1 measure." in (out / "index.html").read_text()
 
 
 def test_the_command_lists_skipped_files(

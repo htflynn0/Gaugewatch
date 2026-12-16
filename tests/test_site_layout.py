@@ -8,9 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from gaugewatch.models import Reading
 from gaugewatch.site import layout
-from gaugewatch.site.build import ASSETS, SiteInput, load_input, render
+from gaugewatch.site.build import ASSETS, SiteInput, render
 from gaugewatch.site.pages import stylesheet
 from gaugewatch.site.tokens import (
     DARK,
@@ -21,7 +20,6 @@ from gaugewatch.site.tokens import (
     SPACING,
     TYPE_SCALE,
 )
-from gaugewatch.snapshots import write_snapshot
 
 NOW = datetime(2026, 12, 15, 18, 0, tzinfo=UTC)
 EMPTY = SiteInput(built_at=NOW, snapshots=(), stations=None, problems=())
@@ -257,13 +255,10 @@ def test_every_page_is_well_formed_and_uses_the_layout() -> None:
             assert "not endorsed by the Environment Agency" in text
 
 
-def test_the_home_page_shows_the_count_as_a_headline_number(tmp_path: Path) -> None:
-    write_snapshot(tmp_path, NOW, [Reading("m1", NOW, 1.0), Reading("m2", NOW, 2.0)])
-    html = render(load_input(tmp_path, NOW))["index.html"]
-    assert '<span class="gw-figure-value">2</span>' in html
+def test_the_overview_is_the_current_page_and_links_the_style_guide() -> None:
+    html = render(EMPTY)["index.html"]
     assert '<a href="index.html" aria-current="page">Overview</a>' in html
     assert '<a href="style-guide.html">style guide</a>' in html
-    assert "gw-figure-value" not in render(EMPTY)["index.html"]
 
 
 def test_the_style_guide_shows_the_design_system() -> None:
