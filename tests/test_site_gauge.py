@@ -130,18 +130,18 @@ def test_the_chart_has_band_latest_caption_and_table() -> None:
     assert 'class="gw-chart-latest"' in html
     assert 'id="gw-gauge-chart-title"' in html
     assert "<figcaption>" in html
-    assert "typical range, 0.2 m to 1 m" in html
+    assert "range on record, 0 m to 2 m: the lowest" in html
     assert "<details>" in html
     assert "<table>" in html
     assert "<td>2026-12-15 18:00</td><td>0.500</td>" in html
 
 
-def test_without_a_typical_range_the_caption_says_there_is_no_band() -> None:
-    station = _station(scale=StageScale(None, None, 0.0, 2.0))
+def test_without_a_range_on_record_the_caption_says_there_is_no_band() -> None:
+    station = _station(scale=StageScale(0.2, 1.0, None, 2.0))
     points = ((NOW - timedelta(hours=1), 0.5), (NOW, 0.6))
     html = gauge.chart_section(_gauge(Health.STALE, station=station, series=points))
     assert "gw-chart-band" not in html
-    assert "No typical range is recorded" in html
+    assert "No range on record for this gauge" in html
 
 
 @pytest.mark.parametrize("count", [0, 1])
@@ -271,3 +271,14 @@ def test_with_unit() -> None:
     assert gauge.with_unit(0.92, "m") == "0.92 m"
     assert gauge.with_unit(-0.0001, None) == "0"
     assert gauge.with_unit(2.0, "mASD") == "2 mASD"
+
+
+def test_a_downstream_gauge_is_named_as_such() -> None:
+    station = _station(qualifier="Downstream Stage")
+    html = gauge.gauge_page(_gauge(Health.STALE, station=station))
+    assert "<h1>Station One, downstream gauge</h1>" in html
+    assert "<title>Station One, downstream gauge – Gaugewatch</title>" in html
+
+
+def test_a_main_gauge_is_named_after_its_station() -> None:
+    assert gauge.gauge_name(_gauge(Health.STALE)) == "Station One"

@@ -46,7 +46,7 @@ def build(site: SiteInput) -> dict[str, str]:
 
 def gauge_page(gauge: GaugeHealth) -> str:
     """Return the complete HTML page for one gauge."""
-    label = gauge.station.label
+    label = gauge_name(gauge)
     body = "\n".join(
         (
             f'<p><a href="{PATH_TO_ROOT}index.html">Back to the overview</a></p>',
@@ -131,15 +131,15 @@ def chart_section(gauge: GaugeHealth) -> str:
             "no chart yet.</p>"
         )
     unit = gauge.measure.unit
-    band = typical_band(gauge)
-    title = f"Readings at {gauge.station.label}, last {WINDOW_DAYS} days"
+    band = record_band(gauge)
+    title = f"Readings at {gauge_name(gauge)}, last {WINDOW_DAYS} days"
     if band is None:
-        band_text = "No typical range is recorded for this gauge, so no band is shown."
+        band_text = "No range on record for this gauge, so no band is shown."
     else:
         band_text = (
-            "The shaded band is the gauge's typical range, "
-            f"{with_unit(band[0], unit)} to {with_unit(band[1], unit)}, "
-            "as the Environment Agency records it."
+            "The shaded band is the range on record, "
+            f"{with_unit(band[0], unit)} to {with_unit(band[1], unit)}: the lowest "
+            "and highest levels the Environment Agency has recorded here."
         )
     caption = (
         f"Hourly readings over the last {WINDOW_DAYS} days, in UTC. {band_text} "
@@ -163,12 +163,22 @@ def chart_section(gauge: GaugeHealth) -> str:
     )
 
 
-def typical_band(gauge: GaugeHealth) -> tuple[float, float] | None:
-    """The measure's typical range on record, if both ends are known."""
+def record_band(gauge: GaugeHealth) -> tuple[float, float] | None:
+    """The lowest and highest on record, the range the rule judges against."""
     scale = scale_for(gauge.station, gauge.measure)
-    if scale is None or scale.typical_low is None or scale.typical_high is None:
+    if scale is None or scale.min_on_record is None or scale.max_on_record is None:
         return None
-    return scale.typical_low, scale.typical_high
+    return scale.min_on_record, scale.max_on_record
+
+
+def gauge_name(gauge: GaugeHealth) -> str:
+    """The station's name, saying when this is its downstream gauge.
+
+    A station can have a main and a downstream gauge, each with its own page.
+    """
+    if gauge.measure.qualifier == "Downstream Stage":
+        return f"{gauge.station.label}, downstream gauge"
+    return gauge.station.label
 
 
 def evidence(gauge: GaugeHealth) -> str:
