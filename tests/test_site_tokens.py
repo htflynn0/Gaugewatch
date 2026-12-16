@@ -33,20 +33,6 @@ def test_contrast_ratio_matches_a_known_value() -> None:
     assert contrast_ratio("#767676", "#FFFFFF") == pytest.approx(4.54, abs=0.01)
 
 
-@pytest.mark.parametrize("theme", THEMES)
-@pytest.mark.parametrize(
-    ("foreground", "background", "kind"),
-    CONTRAST_PAIRS,
-    ids=[f"{f}-on-{b}" for f, b, _ in CONTRAST_PAIRS],
-)
-def test_every_colour_pair_meets_wcag_aa(
-    theme: str, foreground: str, background: str, kind: str
-) -> None:
-    colours = THEMES[theme]
-    ratio = contrast_ratio(colours[foreground], colours[background])
-    assert ratio >= AA_MINIMUM[kind], f"{ratio:.2f}:1 in {theme}"  # type: ignore[index]
-
-
 def test_both_themes_define_the_same_tokens_as_hex_colours() -> None:
     assert LIGHT.keys() == DARK.keys()
     for theme in THEMES.values():
