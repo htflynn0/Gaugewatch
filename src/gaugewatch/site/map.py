@@ -29,9 +29,9 @@ DEFAULT_WIDTH = 600.0
 
 _SUMMARY_WORDS = {
     "healthy": "healthy",
-    "late": "flagged as late",
-    "stale": "flagged as stale",
-    "out-of-range": "flagged as out of range",
+    "late": "late",
+    "stale": "flagged as silent",
+    "out-of-range": "far outside the record",
     "unknown": "of unknown health",
 }
 # Characters XML 1.0 doesn't allow, even escaped.
@@ -217,7 +217,7 @@ def map_summary(points: Iterable[MapPoint]) -> str:
         points: The gauges on the map.
 
     Returns:
-        One sentence, such as "3 gauges: 2 healthy, 1 flagged as late."
+        One sentence, such as "3 gauges: 2 healthy, 1 late."
     """
     counts = Counter(p.health for p in points)
     total = sum(counts.values())
